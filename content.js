@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 50
+// itslearning Nakijkhulp versie 51
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh50) return;
-  window.__nh50 = 1;
+  if (window.__nh51) return;
+  window.__nh51 = 1;
 
-  const VER = '50';
+  const VER = '51';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -381,12 +381,14 @@
 
   // known: alle cellen die deze paginaweergave gezien zijn, ook als het overzicht ze buiten beeld weer weggooit.
   const known = new Map();
+  const pidVp = new Map(), colTpl = new Map(); // v51: personid -> ViewPersonId en per kolom een voorbeeldlink, uit alle cellen met een link
   function scan() {
     for (const x of known.values()) if (x.cell && !x.cell.isConnected) { x.cell = null; x.img = null; x.link = null; }
     docs().flatMap(cellsIn).forEach(c => {
       const link = c.querySelector('a[href]');
       const pl = parseLink(link?.href || '');
       if (!pl) return;
+      { const [el0, vp0] = pl.key.split(':'), pid0 = c.querySelector('[data-personid]')?.dataset.personid; if (pid0) pidVp.set(String(pid0), vp0); if (!colTpl.has(el0)) colTpl.set(el0, link.href); } // v51
       const t = n(c.innerText);
       const im = [...c.querySelectorAll('img[alt]')].find(i => /ingeleverd\s+voor/i.test(i.alt || ''));
       const open = !t || t === '-' || t === '—';
@@ -471,6 +473,44 @@
     if(f){ r=await fetchText(new URL(f.getAttribute('src'),r.url).href,{signal}); d=new DOMParser().parseFromString(r.text,'text/html'); }
     if(!/assignment\.itslearning\.com/i.test(r.url) || !d.querySelector('form')) throw new Error('opdrachtoverzicht niet bereikt');
     return {d,url:r.url};
+  }
+  // v51: link naar de inlevering van één student maken. Een regel uit het geheugen kent alleen het opdrachtnummer
+  // en de naam; de link in het beoordelingsoverzicht heeft ook het ViewPersonId nodig. Dat halen we uit cellen
+  // die de Nakijkhulp in het overzicht heeft gezien (op naam), en de rest van de link van een cel uit dezelfde kolom.
+  const nameKey = x => normName(x).split(' ').filter(Boolean).sort().join(' '); // "Vries, Daan de" = "Daan de Vries"
+  function withTarget(href, el, vp) {
+    try {
+      const u = new URL(href, location.origin), hasT = u.searchParams.has('TextURL');
+      const inner = new URL(hasT ? u.searchParams.get('TextURL') : u.href, location.origin);
+      const keyOf = name => [...inner.searchParams.keys()].find(k => k.toLowerCase() === name.toLowerCase()) || name;
+      let elSet = false;
+      for (const k of [...new Set(inner.searchParams.keys())]) if (k.toLowerCase() === 'learningtoolelementid') { inner.searchParams.set(k, String(el)); elSet = true; }
+      if (!elSet) inner.searchParams.set('learningToolElementId', String(el));
+      const eqK = keyOf('extraQueryParams');
+      let eq = {}; try { eq = JSON.parse(inner.searchParams.get(eqK) || '{}') || {}; } catch (e) { }
+      eq.ViewPersonId = /^\d+$/.test(String(vp)) ? Number(vp) : vp;
+      inner.searchParams.set(eqK, JSON.stringify(eq));
+      if (hasT) { u.searchParams.set('TextURL', inner.href); return isItslUrl(u.href) ? u.href : ''; }
+      return isItslUrl(inner.href) ? inner.href : '';
+    } catch (e) { return ''; }
+  }
+  function studentHref(el, uid, name) {
+    const all = [...known.values()];
+    // 1. de cel zelf
+    let hit = all.find(x => x.key === `${el}:${uid}`) || (name && all.find(x => x.key?.startsWith(el + ':') && nameKey(x.student) === nameKey(name)));
+    if (hit) return { href: hit.href, key: hit.key, link: hit.link };
+    // 2. ViewPersonId van deze student uit een andere kolom (op naam), of uit de rijkoppen van het overzicht
+    let vp = '';
+    if (name) { const o = all.find(x => nameKey(x.student) === nameKey(name)); if (o) vp = o.key.split(':')[1]; }
+    if (!vp && name) {
+      const pidIsVp = all.length && all.every(x => !x.p || x.key.split(':')[1] === String(x.p)); // alleen als personid en ViewPersonId gelijk blijken
+      for (const [pid, st] of mStud) if (st.name && nameKey(st.name) === nameKey(name)) { vp = pidVp.get(String(pid)) || (pidIsVp ? pid : ''); break; }
+    }
+    if (!vp) return null;
+    // 3. link opbouwen vanuit een cel uit dezelfde kolom, anders uit een willekeurige cel
+    const tpl = colTpl.get(String(el)) || all.find(x => x.key?.startsWith(el + ':'))?.href || colTpl.values().next().value || all[0]?.href;
+    const href = tpl && withTarget(tpl, el, vp);
+    return href ? { href, key: `${el}:${vp}`, link: null } : null;
   }
   const normName = x => n(x).toLocaleLowerCase('nl-NL').replace(/^\.?\s*/, '').replace(/[,.'’`-]/g,' ').replace(/\s+/g,' ').trim();
   function readRows(d) { return [...d.querySelectorAll('tr[data-id]')].map(tr=>{ const st=n(tr.querySelector('.ccl-submission-status')?.textContent).toLowerCase(), td=tr.querySelectorAll('td'), uid=String(tr.dataset.id||''), name=n(tr.querySelector('.as-person-reference-name')?.textContent || td[1]?.textContent || ''), date=st==='ingeleverd'?parseNlDate(td[4]?.textContent||''):0; return /^\d+$/.test(uid)&&st?{uid,name,st,date}:null; }).filter(Boolean); }
@@ -576,7 +616,7 @@
         submitted++;
         const key=`cache:${taskId}:${r.uid}`;
         // v47: koppel aan de cel in het overzicht als die bekend is (opent de opdracht zoals een klik in het overzicht)
-        const nat=items.find(x=>x.key===`${taskId}:${r.uid}`)||(r.name?items.find(x=>x.key?.startsWith(taskId+':')&&normName(x.student)===normName(r.name)):null);
+        const nat=studentHref(taskId,r.uid,r.name);
         const href=[nat?.href,r.href,data.url,meta.url].find(u=>u&&isItslUrl(u))||'';
         cachedItems.push({key,cacheOnly:true,navKey:nat?.key||'',student:r.name||`Student ${r.uid}`,task:meta.task,i:taskId,p:r.uid,kind:'open',grade:'',gkey:'',href,inner:href,cell:null,link:nat?.link||null});
         statuses[key]={s:'definitief',t:data.updated||Date.now(),g:'',v:DETECT_V};
@@ -978,6 +1018,7 @@
     p.querySelectorAll('.go').forEach(b => b.onclick = () => {
       const x = itemOf(b.dataset.k) || cachedItems.find(c => c.key === b.dataset.k);
       if (!x) return;
+      if (x.cacheOnly) { const sh = studentHref(x.i, x.p, x.student); if (sh) { x.href = sh.href; x.link = sh.link; x.navKey = sh.key; } } // v51: op het moment van klikken opnieuw zoeken
       if (x.link?.isConnected && isItslUrl(x.link.href)) x.link.click(); else if (isItslUrl(x.href)) window.top.location.href = x.href;
     });
   }
