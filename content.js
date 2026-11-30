@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 51
+// itslearning Nakijkhulp versie 52
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh51) return;
-  window.__nh51 = 1;
+  if (window.__nh52) return;
+  window.__nh52 = 1;
 
-  const VER = '51';
+  const VER = '52';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -498,19 +498,21 @@
     const all = [...known.values()];
     // 1. de cel zelf
     let hit = all.find(x => x.key === `${el}:${uid}`) || (name && all.find(x => x.key?.startsWith(el + ':') && nameKey(x.student) === nameKey(name)));
-    if (hit) return { href: hit.href, key: hit.key, link: hit.link };
+    if (hit) return { href: hit.href, key: hit.key, link: hit.link, route: 'cel' };
     // 2. ViewPersonId van deze student uit een andere kolom (op naam), of uit de rijkoppen van het overzicht
-    let vp = '';
-    if (name) { const o = all.find(x => nameKey(x.student) === nameKey(name)); if (o) vp = o.key.split(':')[1]; }
+    let vp = '', route = '';
+    if (name) { const o = all.find(x => nameKey(x.student) === nameKey(name)); if (o) { vp = o.key.split(':')[1]; route = 'naam in andere cel'; } }
+    // v52: het studentnummer uit het inleveroverzicht is mogelijk hetzelfde als het personid in het beoordelingsoverzicht
+    if (!vp && uid && pidVp.has(String(uid))) { const st = mStud.get(String(uid)); if (!st?.name || !name || nameKey(st.name) === nameKey(name)) { vp = pidVp.get(String(uid)); route = 'studentnummer = personid'; } }
     if (!vp && name) {
       const pidIsVp = all.length && all.every(x => !x.p || x.key.split(':')[1] === String(x.p)); // alleen als personid en ViewPersonId gelijk blijken
-      for (const [pid, st] of mStud) if (st.name && nameKey(st.name) === nameKey(name)) { vp = pidVp.get(String(pid)) || (pidIsVp ? pid : ''); break; }
+      for (const [pid, st] of mStud) if (st.name && nameKey(st.name) === nameKey(name)) { vp = pidVp.get(String(pid)) || (pidIsVp ? pid : ''); if (vp) route = 'naam in rijkop'; break; }
     }
     if (!vp) return null;
     // 3. link opbouwen vanuit een cel uit dezelfde kolom, anders uit een willekeurige cel
     const tpl = colTpl.get(String(el)) || all.find(x => x.key?.startsWith(el + ':'))?.href || colTpl.values().next().value || all[0]?.href;
     const href = tpl && withTarget(tpl, el, vp);
-    return href ? { href, key: `${el}:${vp}`, link: null } : null;
+    return href ? { href, key: `${el}:${vp}`, link: null, route: route + (colTpl.has(String(el)) ? ', link uit dezelfde kolom' : ', link uit andere kolom') } : null;
   }
   const normName = x => n(x).toLocaleLowerCase('nl-NL').replace(/^\.?\s*/, '').replace(/[,.'’`-]/g,' ').replace(/\s+/g,' ').trim();
   function readRows(d) { return [...d.querySelectorAll('tr[data-id]')].map(tr=>{ const st=n(tr.querySelector('.ccl-submission-status')?.textContent).toLowerCase(), td=tr.querySelectorAll('td'), uid=String(tr.dataset.id||''), name=n(tr.querySelector('.as-person-reference-name')?.textContent || td[1]?.textContent || ''), date=st==='ingeleverd'?parseNlDate(td[4]?.textContent||''):0; return /^\d+$/.test(uid)&&st?{uid,name,st,date}:null; }).filter(Boolean); }
@@ -811,6 +813,24 @@
       out.push(`#${k + 1} TEKST=${JSON.stringify(n(c.innerText))} PLUGIN=${it ? `${it.kind}/${stateOf(it)}` : 'niet opgepakt'}${mem}`,
         ...[...c.querySelectorAll('img')].map(i => `  IMG alt=${JSON.stringify(i.alt || '')} title=${JSON.stringify(i.title || '')} src=${(i.getAttribute('src') || '').split('/').pop()}`),
         `  CELL ${redact(c.outerHTML).replace(/\s+/g, ' ').replace(/href="[^"]*"/g, m => m.length > 120 ? m.slice(0, 117) + '…"' : m).slice(0, 1200)}`, '');
+    });
+    // v52: hoe ziet een cellink eruit, en kan de Nakijkhulp per regel uit het geheugen een link maken?
+    out.push('', '===== LINKS =====');
+    const ids = new Map(); const anon = v => { v = String(v ?? ''); if (!v) return '-'; if (!ids.has(v)) ids.set(v, 'ID' + (ids.size + 1)); return ids.get(v); };
+    all.slice(0, 5).forEach((c, k) => {
+      const a = c.querySelector('a[href]'), pid = c.querySelector('[data-personid]')?.dataset.personid || '';
+      try {
+        const u = new URL(a.href), inner = new URL(u.searchParams.get('TextURL') || u.href, location.origin);
+        const ps = [...inner.searchParams.entries()].map(([k2, v]) => { if (/extraqueryparams/i.test(k2)) { let o = {}; try { o = JSON.parse(v); } catch (e) { } return `${k2}={${Object.entries(o).map(([a2, b2]) => `${a2}:${/^\d+$/.test(String(b2)) ? anon(b2) : JSON.stringify(b2).slice(0, 30)}`).join(',')}}`; } return `${k2}=${/^\d+$/.test(v) ? anon(v) : v.slice(0, 40)}`; });
+        out.push(`LINK${k + 1} buiten=${u.pathname} [${[...u.searchParams.keys()].join(',')}] binnen=${inner.pathname} ${ps.join(' ')} personid=${anon(pid)} itemid=${anon(c.querySelector('[data-itemid]')?.dataset.itemid)}`);
+      } catch (e) { out.push(`LINK${k + 1} FOUT ${e.message}`); }
+    });
+    out.push(`personid->ViewPersonId bekend: ${pidVp.size} · kolommen met voorbeeldlink: ${colTpl.size} · rijkoppen met naam: ${[...mStud.values()].filter(x => x.name).length} · opgepakte cellen: ${known.size}`);
+    cachedItems.slice(0, 15).forEach((x, k) => {
+      const sh = studentHref(x.i, x.p, x.student);
+      const inRow = [...mStud.values()].some(st => st.name && nameKey(st.name) === nameKey(x.student));
+      const inCell = [...known.values()].some(y => nameKey(y.student) === nameKey(x.student));
+      out.push(`REGEL${k + 1} opdracht=${anon(x.i)} studentnr=${anon(x.p)} studentnr-is-personid=${pidVp.has(String(x.p))} naam-in-rijkop=${inRow} naam-in-cel=${inCell} kolomlink=${colTpl.has(String(x.i))} => ${sh ? 'LINK (' + sh.route + ')' : 'GEEN LINK, valt terug op inleveroverzicht'}`);
     });
     copy(out.join('\n'), 'Alle cellen');
   }
