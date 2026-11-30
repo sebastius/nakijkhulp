@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 49
+// itslearning Nakijkhulp versie 50
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh49) return;
-  window.__nh49 = 1;
+  if (window.__nh50) return;
+  window.__nh50 = 1;
 
-  const VER = '49';
+  const VER = '50';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -423,12 +423,33 @@
   let lastSig = '', settleTimer = 0;
 
   // ---------- Lichte kolomscanner: fetch + ASP.NET-postback, geen iframes ----------
+  // v50: per opdracht (learningToolElementId) ook de module en de kolomvolgorde onthouden,
+  // zodat regels uit het geheugen weer een M1/M2-label krijgen en in de goede volgorde staan.
+  const elMod = new Map(), elCol = new Map();
   function columnLinks() {
     const out = new Map();
-    for (const d of docs()) d.querySelectorAll('[role="columnheader"],th,.c-gradebook__header--small').forEach(h => {
-      const a=h.querySelector('a[href]'); if(!a||!isItslUrl(a.href)) return;
-      try { const u=new URL(a.href), inner=new URL(u.searchParams.get('TextURL')||u.href,location.origin); const id=inner.searchParams.get('learningToolElementId'); const task=n(a.textContent||a.getAttribute('title')||h.textContent)||'Opdracht'; if(/^\d+$/.test(id||'')) out.set(id,{url:a.href,task}); } catch(e){}
-    });
+    let order = 0;
+    for (const d of docs()) {
+      const hs = [...d.querySelectorAll('[role="columnheader"],th,.c-gradebook__header--small')];
+      // module-koppen: kolomkoppen zonder link met een naam, bijvoorbeeld "MODULE 1"
+      // dezelfde koppen die het tabblad Registreren als module gebruikt
+      const mods = [...d.querySelectorAll('.c-gradebook__header--small[role="columnheader"]')].filter(h => !h.querySelector('a[href]'))
+        .map(h => ({ el: h, name: n(h.innerText), r: h.getBoundingClientRect() })).filter(m => m.name && m.r.width > 0);
+      hs.forEach(h => {
+        const a=h.querySelector('a[href]'); if(!a||!isItslUrl(a.href)) return;
+        try {
+          const u=new URL(a.href), inner=new URL(u.searchParams.get('TextURL')||u.href,location.origin); const id=inner.searchParams.get('learningToolElementId'); const task=n(a.textContent||a.getAttribute('title')||h.textContent)||'Opdracht';
+          if(!/^\d+$/.test(id||'') || out.has(id)) return;
+          out.set(id,{url:a.href,task});
+          elCol.set(id, order++);
+          const r = h.getBoundingClientRect(), x = r.left + r.width / 2;
+          const m = r.width > 0 && mods.filter(m => m.el !== h && x >= m.r.left && x <= m.r.right).sort((p, q) => p.r.width - q.r.width)[0];
+          if (m) elMod.set(id, m.name);
+        } catch(e){}
+      });
+    }
+    // reserve: via een cel in het overzicht (opdrachtnummer -> itemId -> module)
+    for (const x of items) { const el = x.key?.split(':')[0]; if (el && !elMod.has(el) && mItemMod.has(x.i)) elMod.set(el, mItemMod.get(x.i)); }
     return out;
   }
   async function fetchText(url, opt={}) {
@@ -650,9 +671,10 @@
   let regDoneOpen = false;
   // Korte modulenaam voor in de lijst: "MODULE 1" -> "M1".
   const modShort = m => { if (!m) return ''; const d = m.match(/\d+/); return d ? 'M' + d[0] : m; };
-  const modOf = x => mItemMod.get(x.i) || '';
+  const elOf = x => x.cacheOnly ? x.i : (x.key || '').split(':')[0];
+  const modOf = x => mItemMod.get(x.i) || elMod.get(elOf(x)) || '';
   const modTag = x => { const m = modOf(x); return m ? `<span class="nh-mod" title="${esc(m)}">${esc(modShort(m))}</span>` : ''; };
-  const colOf = x => mCol.has(x.i) ? mCol.get(x.i) : 1e6;
+  const colOf = x => elCol.has(elOf(x)) ? elCol.get(elOf(x)) : 1e6; // v50: overal dezelfde kolomvolgorde (ook voor regels uit het geheugen)
   const taskLabel = x => (modOf(x) ? modShort(modOf(x)) + ' · ' : '') + x.task;
   // Groepen voor paneel en navigatie. Per opdracht: op kolomvolgorde van het overzicht (dus per module).
   // De groepssleutel is het opdrachtnummer, zodat twee opdrachten met dezelfde titel in verschillende modules apart blijven.
