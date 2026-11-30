@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>itslearning Nakijkhulp – handleiding (versie 48)</title>
+<style>
+  :root{
+    --paars:#642580; --paars-licht:#f6f0fa; --paars-rand:#e2d6ea;
+    --tekst:#1f1a24; --grijs:#5f5866; --lijn:#e7e3ea;
+    --groen:#2e7d32; --oranje:#d18b00; --blauwgrijs:#90a4ae;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--tekst);background:#fbfafc}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px 64px}
+  header.top{background:var(--paars);color:#fff;padding:40px 0 32px;margin-bottom:32px}
+  header.top .wrap{padding-bottom:0}
+  .logo{margin-right:14px;vertical-align:middle;border-radius:12px;box-shadow:0 0 0 2px #ffffff55}
+  header.top h1{display:inline;vertical-align:middle;font-size:30px;margin:0;font-weight:700;letter-spacing:-.01em}
+  header.top p{margin:14px 0 0;opacity:.92}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font-size:14px}
+  .meta a{color:#fff}
+  nav.toc{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:16px 22px;margin-bottom:36px}
+  nav.toc b{display:block;margin-bottom:6px;color:var(--paars)}
+  nav.toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+  nav.toc a{color:var(--tekst);text-decoration:none}
+  nav.toc a:hover{color:var(--paars);text-decoration:underline}
+  h2{color:var(--paars);font-size:22px;margin:44px 0 12px;padding-top:8px;border-top:1px solid var(--lijn)}
+  h3{font-size:17px;margin:24px 0 6px}
+  p,li{max-width:72ch}
+  ul,ol{padding-left:22px}
+  li{margin:4px 0}
+  code,kbd{font:14px Consolas,"Courier New",monospace;background:var(--paars-licht);border:1px solid var(--paars-rand);border-radius:4px;padding:1px 5px}
+  .card{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:18px 22px;margin:14px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .grid .card{margin:0}
+  .card h3{margin-top:0}
+  .tip,.let{border-radius:10px;padding:12px 16px;margin:16px 0}
+  .tip{background:#eef7ef;border-left:4px solid var(--groen)}
+  .let{background:#fff8e8;border-left:4px solid var(--oranje)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;background:#fff;border:1px solid var(--lijn);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--lijn);vertical-align:top}
+  th{background:var(--paars-licht);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  .badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;background:#ddd;color:#333;white-space:nowrap}
+  .b-def{background:var(--groen);color:#fff}
+  .b-con{background:var(--oranje);color:#fff}
+  .b-new{background:var(--groen);color:#fff}
+  .b-beo{background:var(--blauwgrijs);color:#fff}
+  .b-onv{background:#b0bec5;color:#263238}
+  .b-bez{background:#cfd8dc}
+  .cel{display:inline-block;padding:2px 10px;border-radius:4px;background:#fff;border:1px solid #ccc}
+  .cel-con{opacity:.4;outline:2px dashed var(--oranje);outline-offset:-3px}
+  .cel-new{outline:3px solid var(--groen);outline-offset:-3px;background:#e8f5e9}
+  .knop{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--paars);color:#fff;font-weight:700;font-size:13px;border:2px solid #fff;box-shadow:0 0 0 1px var(--paars);position:relative;vertical-align:middle}
+  .knop i{position:absolute;right:-8px;top:-7px;min-width:16px;height:16px;border-radius:8px;background:#e34b4b;color:#fff;font:700 10px/16px Arial;font-style:normal;text-align:center;border:2px solid #fff}
+  .steps{counter-reset:s;list-style:none;padding-left:0}
+  .steps>li{counter-increment:s;position:relative;padding-left:40px;margin:10px 0}
+  .steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--paars);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+  details{background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:10px 16px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600;color:var(--paars)}
+  .disclaimer{background:#fff;border:2px solid var(--paars-rand);border-radius:12px;padding:18px 22px}
+  footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--lijn);color:var(--grijs);font-size:14px}
+  a{color:var(--paars)}
+  @media (max-width:640px){nav.toc ol{columns:1} header.top h1{font-size:24px}}
+  @media print{
+    body{background:#fff;font-size:11pt}
+    header.top{background:none;color:var(--tekst);border-bottom:2px solid var(--paars);padding:0 0 12px}
+    header.top .meta a{color:var(--tekst)}
+    .logo{box-shadow:none}
+    nav.toc{display:none}
+    h2{break-after:avoid}
+    .card,table,.tip,.let,details{break-inside:avoid}
+    details{border:0;padding:0} details>summary{list-style:none}
+    a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <svg class="logo" width="52" height="52" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#642580"/><g transform="rotate(-6 60 58)"><path d="M34 22h38l16 16v52a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#fff"/><path d="M72 22v12a4 4 0 0 0 4 4h12z" fill="#d9c7e6"/><rect x="38" y="46" width="34" height="6" rx="3" fill="#cdb6dd"/><rect x="38" y="58" width="40" height="6" rx="3" fill="#cdb6dd"/><rect x="38" y="70" width="26" height="6" rx="3" fill="#cdb6dd"/></g><circle cx="88" cy="90" r="27" fill="#2e7d32" stroke="#fff" stroke-width="6"/><path d="M76 90l8.5 8.5L101 81" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>itslearning Nakijkhulp</h1>
+    <p>Handleiding bij versie 48. Een browserextensie die in één paneel laat zien wat er in het beoordelingsoverzicht van itslearning echt nog na te kijken is.</p>
+    <div class="meta">
+      <span><b>Auteur:</b> Bas Oort, gemaakt met hulp van AI (Claude, Anthropic)</span>
+      <span><b>Vragen of fouten:</b> <a href="https://github.com/sebastius/nakijkhulp/issues">GitHub Issues</a></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<nav class="toc">
+  <b>Inhoud</b>
+  <ol>
+    <li><a href="#wat">Wat doet de Nakijkhulp?</a></li>
+    <li><a href="#installeren">Installeren</a></li>
+    <li><a href="#gebruik">Gebruik</a></li>
+    <li><a href="#labels">Labels en markeringen</a></li>
+    <li><a href="#instellingen">Instellingen</a></li>
+    <li><a href="#werking">Hoe het werkt</a></li>
+    <li><a href="#beperkingen">Beperkingen</a></li>
+    <li><a href="#privacy">Privacy</a></li>
+    <li><a href="#problemen">Problemen oplossen</a></li>
+    <li><a href="#wijzigingen">Wijzigingen per versie</a></li>
+    <li><a href="#garantie">Geen garantie</a></li>
+  </ol>
+</nav>
+
+<h2 id="wat">1. Wat doet de Nakijkhulp?</h2>
+<p>Het beoordelingsoverzicht van itslearning toont bij elke inlevering hetzelfde bestandspictogram. Je ziet daar niet of iets een concept is, of een student na je beoordeling een nieuwe versie heeft ingeleverd. De Nakijkhulp zoekt dat voor je uit.</p>
+<div class="grid">
+  <div class="card"><h3>Nieuwe inleveringen</h3>Toont inleveringen die definitief zijn <b>ingeleverd</b> en nog geen beoordeling hebben.</div>
+  <div class="card"><h3>Concepten herkennen</h3>Inleveringen die alleen als <b>concept</b> zijn opgeslagen, worden herkend en standaard verborgen.</div>
+  <div class="card"><h3>Nieuwe versies</h3>Signaleert beoordeelde opdrachten waarvoor de student daarna een <b>nieuwe versie</b> heeft ingeleverd.</div>
+  <div class="card"><h3>Modules registreren</h3>Houdt bij welke studenten een <b>module helemaal gehaald</b> hebben, zodat je die in het registratiesysteem kunt zetten en kunt afvinken.</div>
+</div>
+<p>Je bekijkt de lijst <b>per student</b> of <b>per opdracht</b>. Klik op een regel om de opdracht te openen.</p>
+
+<h2 id="installeren">2. Installeren</h2>
+<div class="let"><b>Eerst:</b> pak de zip uit in een vaste map, bijvoorbeeld <code>Documenten\Nakijkhulp</code>. Verwijder of verplaats die map daarna niet: de browser laadt de extensie steeds vanuit die map.</div>
+
+<h3>Microsoft Edge</h3>
+<ol class="steps">
+  <li>Ga naar <code>edge://extensions</code>.</li>
+  <li>Zet <b>Ontwikkelaarsmodus</b> aan (links of onderaan).</li>
+  <li>Klik <b>Uitgepakte extensie laden</b> en kies de map waarin <code>manifest.json</code> staat.</li>
+</ol>
+
+<h3>Google Chrome</h3>
+<ol class="steps">
+  <li>Ga naar <code>chrome://extensions</code>.</li>
+  <li>Zet rechtsboven <b>Ontwikkelaarsmodus</b> aan.</li>
+  <li>Klik <b>Uitgepakte extensie laden</b> en kies de uitgepakte map.</li>
+</ol>
+<p>Chrome kan een melding geven over de onbekende sleutel <code>browser_specific_settings</code>. Die is voor Firefox bedoeld; je kunt de melding negeren.</p>
+
+<h3>Mozilla Firefox <span class="badge">niet getest</span></h3>
+<ul>
+  <li><b>Tijdelijk</b> (verdwijnt bij het afsluiten van Firefox): ga naar <code>about:debugging</code> → <i>Deze Firefox</i> → <b>Tijdelijke add-on laden</b> en kies <code>manifest.json</code>.</li>
+  <li><b>Blijvend:</b> Firefox installeert alleen ondertekende add-ons. Je kunt de map als zip gratis laten ondertekenen via addons.mozilla.org, als niet-vermelde add-on voor eigen verspreiding. De add-on wordt dan niet openbaar.</li>
+  <li>Verschijnt het knopje niet? Controleer in <code>about:addons</code> → Nakijkhulp → <i>Toestemmingen</i> dat toegang tot itslearning aan staat.</li>
+</ul>
+
+<h3>Bijwerken naar een nieuwe versie</h3>
+<p>Vanaf versie 23 heeft de Nakijkhulp een <b>vast ID</b>. De browser bewaart je gegevens (vinkjes, onthouden statussen, instellingen) onder dat ID, dus ze blijven bewaard bij een nieuwe versie, ook als je die uit een andere map laadt.</p>
+<ol class="steps">
+  <li>Maak voor de zekerheid een <b>back-up</b>: Instellingen → Back-up → <b>Downloaden</b>.</li>
+  <li>Kopieer de nieuwe bestanden over je vaste map heen en klik in het extensieoverzicht op <b>Opnieuw laden</b> bij de Nakijkhulp. Of laad de nieuwe map, maar zet dan eerst de oude versie uit of verwijder hem: er kan maar één Nakijkhulp tegelijk geladen zijn.</li>
+  <li>Ververs de itslearning-pagina.</li>
+</ol>
+<div class="let"><b>Let op:</b> <b>Verwijder</b> je de extensie in het extensieoverzicht, dan wist de browser ook alle opgeslagen gegevens. Zet ze daarna terug met <b>Terugzetten uit bestand</b>.</div>
+<h3>Eenmalig: overstappen van versie 22 of ouder naar 23</h3>
+<p>Oudere versies hadden nog geen vast ID. Daardoor begint versie 23 de eerste keer leeg. Zo neem je je vinkjes mee:</p>
+<ol class="steps">
+  <li>In de <b>oude</b> versie (22): Instellingen → Registraties → <b>Kopiëren</b>.</li>
+  <li>Installeer versie 23 en zet de oude uit of verwijder hem.</li>
+  <li>In versie 23: Instellingen → Back-up → <b>Plakken van klembord</b>.</li>
+</ol>
+<p>De statussen van inleveringen hoef je niet mee te nemen: die controleert de Nakijkhulp vanzelf opnieuw.</p>
+
+<h2 id="gebruik">3. Gebruik</h2>
+<ol class="steps">
+  <li>Open in itslearning het <b>Beoordelingsoverzicht</b> van een vak.</li>
+  <li>Rechtsboven verschijnt een paars knopje <span class="knop">✓<i>3</i></span>. Het rode getal is het aantal opdrachten dat nog na te kijken is.</li>
+  <li>Na het laden scrolt de Nakijkhulp één keer automatisch door het hele overzicht en zet je scrollpositie daarna terug. Dat is nodig omdat itslearning rijen pas laadt als ze in beeld komen. Je ziet het overzicht dan een paar seconden verspringen.</li>
+  <li>Daarna opent de Nakijkhulp elke inlevering onzichtbaar op de achtergrond om de status te bepalen. Bij het eerste bezoek kan dat even duren; daarna komt het meeste uit het geheugen.</li>
+  <li>Het paneel gaat op het beoordelingsoverzicht vanzelf open. Kies <b>Per student</b> of <b>Per opdracht</b> en klik op een regel om de opdracht te openen. Sluit je het paneel met <b>×</b>, dan blijft het voortaan dicht tot je weer op het knopje klikt.</li>
+</ol>
+<div class="tip">Open je zelf een opdracht, dan werkt de Nakijkhulp de status daarvan meteen bij.</div>
+<h3>Lijst en volgorde</h3>
+<ul>
+  <li>Voor elke opdracht staat het modulenummer, bijvoorbeeld <span class="badge" style="background:#e6d8ef;color:#642580">M1</span> <i>Stap 2: Inleveren screenshot</i>. Zo zie je ook het verschil tussen opdrachten met dezelfde titel in verschillende modules.</li>
+  <li><b>Per opdracht</b> staan de opdrachten in dezelfde volgorde als in het beoordelingsoverzicht, dus per module. <b>Per student</b> staan de opdrachten van elke student ook in die volgorde.</li>
+  <li>Lange titels worden afgekapt met <i>…</i>. Houd de muis erop om de hele titel te zien.</li>
+</ul>
+<h3>Knop en paneel verplaatsen</h3>
+<p>Sleep het paarse knopje of de titelbalk van het paneel naar een andere plek. De Nakijkhulp onthoudt die plek. Een gewone klik op het knopje opent of sluit het paneel zoals altijd.</p>
+
+<h3>Doorklikken naar de volgende</h3>
+<p>Open je een opdracht uit de lijst, dan verschijnt rechtsonder een balk met <b>‹</b> en <b>›</b>:</p>
+<p><span style="display:inline-flex;align-items:center;gap:8px;background:var(--paars);color:#fff;border-radius:24px;padding:5px 8px 5px 5px;font-size:13px"><span style="display:inline-flex;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--paars);align-items:center;justify-content:center;font-weight:700;opacity:.4">‹</span><span style="display:flex;flex-direction:column;line-height:1.2"><small style="opacity:.85">Opdracht</small><b>Stap 2: Antwoordenblad</b><small style="opacity:.85">2 van 5 · volgende: Daria</small></span><span style="display:inline-flex;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--paars);align-items:center;justify-content:center;font-weight:700">›</span></span></p>
+<ul>
+  <li>Staat het paneel op <b>Per opdracht</b>, dan ga je naar de volgende student die <i>dezelfde opdracht</i> nog moet laten nakijken.</li>
+  <li>Staat het paneel op <b>Per student</b>, dan ga je naar de volgende opdracht van <i>dezelfde student</i>.</li>
+  <li>Ben je bij de laatste, dan verandert <b>›</b> in een groene knop <b>Volgende student »</b> of <b>Volgende opdracht »</b>. Daarmee ga je naar het eerste wat er bij de volgende student (of opdracht) na te kijken is. Bij de eerste brengt een groene <b>«</b> je terug naar de vorige student of opdracht. Bovenin de balk zie je hoeveel studenten of opdrachten er in totaal zijn.</li>
+  <li>De balk gebruikt de volgorde van het paneel en slaat over wat inmiddels niet meer na te kijken is, zoals concepten of opdrachten die al beoordeeld zijn.</li>
+  <li>Met <b>×</b> verberg je de balk op die pagina.</li>
+</ul>
+<p>De balk werkt ook als je een opdracht via het beoordelingsoverzicht zelf opent, zolang die opdracht in de lijst van het paneel staat. De Nakijkhulp onthoudt ook of je per student of per opdracht werkt.</p>
+
+<h3>Modules registreren</h3>
+<p>Het tabblad <b>Registreren</b> in het paneel laat zien welke studenten een module helemaal gehaald hebben en die je nog in het registratiesysteem moet zetten.</p>
+<ul>
+  <li>Een module is <b>gehaald</b> als <i>elke</i> opdracht onder de module-kop in het beoordelingsoverzicht (bijvoorbeeld MODULE 1) <i>Voldaan</i> of <i>100% Voldaan</i> heeft. Een lege cel, <i>Bijna voldaan</i>, <i>Niet voldaan</i> of een lager percentage telt niet.</li>
+  <li>Heb je de voldoende geregistreerd, vink dan de module bij die student aan. Hij verdwijnt dan van de lijst en komt onder <b>Al geregistreerd</b> te staan, met de datum waarop je hem afvinkte. Vergist? Haal daar het vinkje weg.</li>
+  <li>Het groene getal linksonder op het knopje <span class="knop">✓<i>3</i></span> is het aantal modules dat nog geregistreerd moet worden.</li>
+  <li>Bovenaan staat per module hoeveel studenten hem gehaald hebben.</li>
+</ul>
+<div class="let"><b>Let op:</b> de vinkjes worden alleen in deze browser bewaard, per vak. Werk je ook op een andere computer? Maak dan onder Instellingen een <b>back-up</b> (Downloaden of Kopiëren) en zet die op de andere computer terug (Terugzetten uit bestand of Plakken van klembord). Vinkjes die daar al staan blijven gewoon staan.</div>
+
+<h2 id="labels">4. Labels en markeringen</h2>
+<table>
+  <tr><th style="width:150px">Label</th><th>Betekenis</th><th style="width:120px">In de lijst?</th></tr>
+  <tr><td><span class="badge b-def">ingeleverd</span></td><td>Definitief ingeleverd en nog niet beoordeeld.</td><td>ja, nakijken</td></tr>
+  <tr><td><span class="badge b-new">nieuwe versie</span></td><td>Al beoordeeld, maar de student heeft daarna opnieuw ingeleverd. Het oude cijfer staat erachter.</td><td>ja, nakijken</td></tr>
+  <tr><td><span class="badge b-con">concept</span></td><td>Alleen opgeslagen als concept, nog niet definitief ingeleverd.</td><td>standaard verborgen</td></tr>
+  <tr><td><span class="badge b-beo">beoordeeld</span></td><td>Beoordeeld, en er is niets nieuws ingeleverd.</td><td>nee</td></tr>
+  <tr><td><span class="badge b-onv">onvolledig</span></td><td>Door de docent op <i>Onvolledig</i> gezet; wacht op de student.</td><td>nee</td></tr>
+  <tr><td><span class="badge b-bez">controleren…</span></td><td>Wordt nog gecontroleerd.</td><td>tijdelijk</td></tr>
+  <tr><td><span class="badge">?</span></td><td>De status kon niet bepaald worden, ook niet na een automatische tweede poging. Houd de muis op het vraagteken om de reden te zien. Open de opdracht zelf (dan wordt de status direct bijgewerkt) of klik later <b>Status opnieuw controleren</b>.</td><td>ja</td></tr>
+</table>
+
+<h3>Markeringen in het beoordelingsoverzicht</h3>
+<ul>
+  <li><span class="cel cel-con">–</span> Vervaagd, met oranje stippelrand: concept.</li>
+  <li><span class="cel cel-new">90%</span> Groene rand: nieuwe versie na beoordeling.</li>
+</ul>
+<p>In het paneel staat onder het aantal een korte telling, bijvoorbeeld: <i>Nieuw: 5 ingeleverd, 2 concept</i> en <i>Beoordeeld (nog niet voldaan): 1 nieuwe versie, 12 niets nieuws, 1 onvolledig</i>.</p>
+
+<h2 id="instellingen">5. Instellingen</h2>
+<p>De instellingen staan in het paneel onder het inklapbare kopje <b>Instellingen</b>. Dat is standaard ingeklapt.</p>
+<table>
+  <tr><th style="width:38%">Instelling</th><th>Uitleg</th></tr>
+  <tr><td>Concepten verbergen</td><td>Standaard aan. Zet uit om concepten toch in de lijst te zien.</td></tr>
+  <tr><td>Beoordeelde opdrachten controleren op nieuwe versie</td><td>Standaard aan. Controleert alleen opdrachten die nog niet voldaan zijn, zoals <i>90% Bijna voldaan</i>, <i>Bijna voldaan</i> of <i>Niet voldaan</i>.</td></tr>
+  <tr><td>ook opdrachten met 100% / Voldaan</td><td>Standaard uit. Vink aan om ook opdrachten met <i>100% Voldaan</i> of <i>Voldaan</i> te controleren.</td></tr>
+  <tr><td>opnieuw controleren bij gelijk cijfer</td><td>Hoe vaak een beoordeelde opdracht met hetzelfde cijfer opnieuw wordt gecontroleerd: elk uur, elke 4 uur (standaard), 1× per dag of alleen handmatig.</td></tr>
+  <tr><td>Status opnieuw controleren</td><td>Controleert alles opnieuw, behalve wat al ingeleverd en nog niet beoordeeld is. Ook opdrachten met <span class="badge">?</span>.</td></tr>
+  <tr><td>Hele overzicht doorlopen</td><td>Scrolt opnieuw door het overzicht, voor als er studenten ontbreken.</td></tr>
+  <tr><td>Back-up: Downloaden / Kopiëren</td><td>Maakt een back-up van alles wat de Nakijkhulp bewaart: vinkjes van het tabblad Registreren, onthouden statussen en instellingen (ook de plek van knop en paneel). Downloaden geeft een bestand <code>nakijkhulp-backup-datum.json</code>; Kopiëren zet hetzelfde op het klembord.</td></tr>
+  <tr><td>Back-up: Terugzetten uit bestand / Plakken van klembord</td><td>Zet een back-up terug. Er wordt niets weggegooid: vinkjes worden toegevoegd en van statussen wordt de nieuwste bewaard. De instellingen uit de back-up worden overgenomen. Een registratie-export uit versie 22 werkt ook. Alles wordt eerst gecontroleerd: onbekende of beschadigde onderdelen worden overgeslagen.</td></tr>
+  <tr><td>Diagnosefuncties aan</td><td>Standaard <b>uit</b>. Zet dit alleen aan als je een probleem wilt melden; dan verschijnen de knoppen onder <b>Diagnose</b> (zie <a href="#problemen">hoofdstuk 9</a>). Zet het daarna weer uit. Deze instelling wordt niet uit een back-up overgenomen.</td></tr>
+</table>
+<div class="let"><b>Let op:</b> een nieuwe versie verandert het cijfer niet. Een student die na <i>90%</i> opnieuw inlevert, staat in het overzicht nog steeds op <i>90%</i>. Hoe minder vaak je laat controleren, hoe later je een nieuwe versie ziet. Opdrachten met een nieuwe versie worden elke 10 minuten opnieuw gecontroleerd, zodat ze verdwijnen zodra je ze beoordeeld hebt.</div>
+
+<h3>Wat de Nakijkhulp onthoudt</h3>
+<ul>
+  <li><b>Definitief</b> blijft bewaard tot de opdracht beoordeeld is.</li>
+  <li><b>Concept</b> wordt na 30 minuten opnieuw gecontroleerd.</li>
+  <li><b>Beoordeeld</b> en <b>onvolledig</b> worden opnieuw gecontroleerd volgens de instelling hierboven, of direct als het cijfer in het overzicht verandert.</li>
+  <li><b>?</b> wordt na 15 minuten automatisch opnieuw geprobeerd.</li>
+</ul>
+<p>Onder Instellingen zie je hoeveel opdrachten uit het geheugen komen.</p>
+
+<h2 id="werking">6. Hoe het werkt</h2>
+<p>De Nakijkhulp kijkt naar wat itslearning zelf in de nakijkweergave van een opdracht toont:</p>
+<ul>
+  <li><b>Concept:</b> itslearning toont de melding <i>"Dit antwoord is momenteel opgeslagen als concept."</i></li>
+  <li><b>Nieuwe versie:</b> er staat al een cijfer, maar itslearning maakt de cijferkeuze <b>verplicht</b>. Dat doet itslearning alleen als er een antwoord ligt dat nog beoordeeld moet worden.</li>
+  <li><b>Onvolledig:</b> de opdracht staat op <i>Onvolledig</i> en er ligt geen nieuw antwoord.</li>
+</ul>
+<p>Het controleren gebeurt onzichtbaar op de achtergrond, vier opdrachten tegelijk. De extensie <b>wijzigt niets</b> in itslearning: hij slaat geen beoordelingen op en verstuurt niets namens jou.</p>
+
+<h2 id="beperkingen">7. Beperkingen en aandachtspunten</h2>
+<ul>
+  <li>De herkenning is gebaseerd op hoe itslearning zijn pagina's nu opbouwt. Na een update van itslearning kan de Nakijkhulp (deels) stoppen met werken of verkeerde labels geven.</li>
+  <li>De herkenning van nieuwe versies en van <i>Onvolledig</i> is met een klein aantal echte voorbeelden getest. Eén geval is nog niet met een echt voorbeeld getest: een opdracht op <i>Onvolledig</i> waarvoor de student daarna opnieuw inlevert. Die hoort als <span class="badge b-new">nieuwe versie</span> te verschijnen.</li>
+  <li>Het openen op de achtergrond gebeurt met jouw account, op dezelfde manier als wanneer je zelf op een inlevering klikt. Het is mogelijk dat itslearning dat registreert als "bekeken".</li>
+  <li>Bij grote vakken kost de eerste controle tijd en internetverkeer.</li>
+  <li>Het automatisch doorscrollen kan in uitzonderlijke gevallen niet goed werken. Gebruik dan <b>Hele overzicht doorlopen</b> of scrol zelf door het overzicht.</li>
+</ul>
+<div class="tip">Twijfel je? Controleer altijd in itslearning zelf. Het beoordelingsoverzicht van itslearning blijft leidend.</div>
+
+<h2 id="privacy">8. Privacy</h2>
+<ul>
+  <li>De Nakijkhulp draait alleen in jouw browser, alleen op <code>*.itslearning.com</code>, en stuurt geen gegevens naar andere partijen. Hij opent alleen adressen op <code>https://*.itslearning.com</code> en wisselt alleen berichten uit met itslearning-vensters; ingesloten inhoud van anderen (zoals video's of externe tools) kan hem niets vragen.</li>
+  <li>In de lokale opslag van je browser bewaart hij per inlevering een opdracht- en persoonsnummer, de gevonden status, het cijfer en het tijdstip van controleren, maar geen inhoud. Statussen die een half jaar niet zijn bijgewerkt, worden automatisch opgeruimd. Voor de navigatiebalk op de opdrachtpagina bewaart hij ook de laatste lijst na te kijken opdrachten, met studentnamen; die lijst wordt na twee weken niet meer gebruikt en opgeruimd. Voor het tabblad Registreren bewaart hij per vak het persoonsnummer, de modulenaam en de datum waarop je hem afvinkte. Deze gegevens verdwijnen als je de extensie verwijdert.</li>
+  <li>Een <b>back-up</b> bevat dezelfde gegevens: nummers, statussen, cijfers en data, maar geen namen. Bewaar hem toch op een plek van school, niet op een privé-apparaat of in een openbare map.</li>
+  <li>De knoppen onder <b>Diagnose</b> staan standaard uit en kopiëren gegevens van de pagina naar het klembord. Studentnamen worden vervangen door <i>Student 1</i>, <i>Student 2</i> enzovoort; e-mailadressen, persoonsnummers en toegangscodes worden zoveel mogelijk weggefilterd. Lees de tekst toch na voordat je hem deelt: namen van anderen (zoals docenten) of tekst uit inleveringen kunnen erin staan. Deel deze uitvoer alleen met wie het nodig heeft, en niet buiten school.</li>
+</ul>
+
+<h2 id="problemen">9. Problemen oplossen</h2>
+<details open><summary>Ik zie geen knopje</summary>
+  <p>Controleer of de extensie aan staat in het extensieoverzicht en ververs de pagina. In Firefox: controleer de toestemmingen (zie <a href="#installeren">Installeren</a>).</p></details>
+<details open><summary>Er ontbreken studenten</summary>
+  <p>Klik onder Instellingen op <b>Hele overzicht doorlopen</b>, of scrol zelf door het overzicht.</p></details>
+<details open><summary>Veel opdrachten met "?"</summary>
+  <p>Meestal duurde het laden op de achtergrond te lang, bijvoorbeeld bij grote bestanden. De Nakijkhulp probeert het al automatisch een tweede keer. Houd de muis op het vraagteken om de reden te zien. Open je de opdracht zelf, dan wordt de status meteen bijgewerkt. Je kunt ook <b>Status opnieuw controleren</b> gebruiken. Blijft het zo, kies dan Instellingen → Diagnose → <b>Kopieer alle cellen</b> en meld het probleem via <a href="https://github.com/sebastius/nakijkhulp/issues">GitHub Issues</a>. Controleer de uitvoer eerst op namen en andere persoonsgegevens voordat je hem deelt.</p></details>
+<details open><summary>Een opdracht krijgt een verkeerd label</summary>
+  <p>Zet onder Instellingen <b>Diagnosefuncties aan</b> aan. Open die opdracht en kies Instellingen → Diagnose → <b>Kopieer fingerprint</b>. Mail de uitvoer met een korte beschrijving van wat je verwachtte.</p></details>
+<details open><summary>Na een refresh wordt alles opnieuw gecontroleerd</summary>
+  <p>Kijk onder Instellingen bij "uit geheugen". Is dat steeds 0, zet dan <b>Diagnosefuncties aan</b> aan en maak via Diagnose → <b>Kopieer alle cellen</b> een overzicht en mail het. Daarin staat per cel wat er onthouden is.</p></details>
+
+<h2 id="wijzigingen">10. Wijzigingen per versie</h2>
+<details><summary>Toon overzicht</summary>
+<table>
+  <tr><th style="width:80px">Versie</th><th>Wijziging</th></tr>
+  <tr><td>26</td><td>Handleiding algemener gemaakt: geen verwijzing meer naar een specifieke school.</td></tr>
+  <tr><td>25</td><td>Navigatiebalk: aan het eind van een student of opdracht ga je met <b>Volgende student »</b> of <b>Volgende opdracht »</b> door naar de volgende; met <b>«</b> terug naar de vorige.</td></tr>
+  <tr><td>24</td><td>Beveiliging: berichten tussen vensters alleen van en naar itslearning, zodat ingesloten inhoud van anderen geen paginagegevens kan opvragen of statussen kan vervalsen. Links en achtergrondcontroles alleen naar <code>https://*.itslearning.com</code>. Back-ups worden gecontroleerd voordat ze worden teruggezet. Diagnosefuncties staan standaard uit en vervangen studentnamen en persoonsnummers. Oude statussen en de navigatielijst worden automatisch opgeruimd.</td></tr>
+  <tr><td>23</td><td>Vast ID: gegevens blijven bewaard bij een nieuwe versie. Volledige back-up (downloaden, kopiëren, terugzetten). Knop en paneel zijn versleepbaar. Label <i>definitief</i> heet nu <i>ingeleverd</i>. Lange titels worden afgekapt. Modulenummer voor de opdrachttitel; <b>Per opdracht</b> volgt de volgorde van het beoordelingsoverzicht. Opdrachten met dezelfde titel in verschillende modules worden niet meer samengevoegd.</td></tr>
+  <tr><td>22</td><td>Nieuw tabblad <b>Registreren</b>: welke studenten een module helemaal gehaald hebben (alle opdrachten <i>Voldaan</i> of 100%), met een vinkje om bij te houden wat je al in het registratiesysteem hebt gezet. Registraties zijn over te zetten naar een andere computer.</td></tr>
+  <tr><td>21</td><td>Mislukte controles worden automatisch één keer opnieuw geprobeerd via de volledige pagina, met meer tijd. De reden van een "?" is zichtbaar als je de muis erop houdt, en staat in de diagnose.</td></tr>
+  <tr><td>20</td><td>Eigen logo, ook als icoon in het extensieoverzicht. Het paneel staat standaard open op het beoordelingsoverzicht; open of dicht wordt onthouden.</td></tr>
+  <tr><td>19</td><td>Navigatiebalk op de opdrachtpagina om door te klikken naar de volgende opdracht van dezelfde student, of de volgende student bij dezelfde opdracht. Keuze per student/per opdracht wordt onthouden. Vanaf nu hele versienummers.</td></tr>
+  <tr><td>0.18.3</td><td>Opdrachten op <i>Onvolledig</i> verschijnen niet meer ten onrechte als nieuwe versie. Nieuwe versies worden herkend aan de verplichte cijferkeuze. Nieuw label <i>onvolledig</i>.</td></tr>
+  <tr><td>0.18.2</td><td><i>Voldaan</i> telt net als <i>100% Voldaan</i> als goed. Instellingen in een inklapbaar blok.</td></tr>
+  <tr><td>0.18.1</td><td>Instellingen standaard ingeklapt; het paneel blijft rustig terwijl je een keuzelijst gebruikt. Eerste versie met handleiding en Firefox-ID.</td></tr>
+  <tr><td>0.18.0</td><td>Scrolt automatisch door het hele overzicht. Snellere controle, vier tegelijk.</td></tr>
+  <tr><td>0.17.0</td><td>Onthoudt uitkomsten beter na een refresh. Controletermijn instelbaar.</td></tr>
+  <tr><td>0.16</td><td>Vindt het overzicht ook in ingesloten frames. Lus en een te smalle controleweergave opgelost.</td></tr>
+  <tr><td>0.15</td><td>Signalering van nieuwe versies na beoordeling.</td></tr>
+  <tr><td>0.14</td><td>Filter op concepten.</td></tr>
+  <tr><td>0.11–0.13</td><td>Diagnoseversies om te achterhalen waar itslearning de status toont.</td></tr>
+</table>
+</details>
+
+<h2 id="garantie">11. Geen garantie</h2>
+<div class="disclaimer">
+  <p>De Nakijkhulp is een persoonlijk hulpmiddel, gemaakt door Bas Oort met hulp van AI. Het is <b>geen officieel product</b> van itslearning, en wordt niet door itslearning ondersteund.</p>
+  <p>De software wordt geleverd <b>"zoals hij is"</b>, zonder enige garantie, uitdrukkelijk of stilzwijgend. Dat geldt ook voor juistheid, volledigheid, beschikbaarheid en geschiktheid voor een bepaald doel. Gebruik is geheel op eigen risico. De auteur is niet aansprakelijk voor schade of andere gevolgen van het gebruik, zoals gemiste of te laat nagekeken inleveringen.</p>
+  <p>De Nakijkhulp vervangt niet je eigen controle in itslearning. Het beoordelingsoverzicht van itslearning blijft leidend.</p>
+</div>
+
+<footer>
+  itslearning Nakijkhulp · versie 48 · Bas Oort, met hulp van AI · Vragen, fouten of ideeën: <a href="https://github.com/sebastius/nakijkhulp/issues">github.com/sebastius/nakijkhulp/issues</a>
+</footer>
+
+</main>
+</body>
+</html>

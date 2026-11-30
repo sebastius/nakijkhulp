@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "itslearning Nakijkhulp",
+  "version": "48",
+  "description": "Nakijkhulp voor itslearning: overzicht van na te kijken inleveringen, filter op concepten, signalering van nieuwe versies na beoordeling en een lijst van gehaalde modules om te registreren. Door Bas Oort, met hulp van AI.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.itslearning.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.itslearning.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "style.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
