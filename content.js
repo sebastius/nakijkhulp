@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 55
+// itslearning Nakijkhulp versie 57
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh55) return;
-  window.__nh55 = 1;
+  if (window.__nh57) return;
+  window.__nh57 = 1;
 
-  const VER = '55';
+  const VER = '57';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -128,12 +128,12 @@
       const html=document.documentElement.innerHTML;
       const elementId=(html.match(/LearningToolElementId[=&quot;"'%: ]+(\d+)/i)||html.match(/ElementId[=&quot;"'%: ]+(\d+)/i))?.[1]||'';
       const parseDate=t=>{const m=n(t).match(/^(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{2})$/);if(!m)return 0;const d=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]);return Number.isNaN(+d)?0:+d};
-      const rowsOf=d=>{const rows=[];let completed=false;for(const tr of d.querySelectorAll('tr[data-id]')){const td=tr.querySelectorAll('td'),status=n(tr.querySelector('.ccl-submission-status')?.textContent).toLowerCase();if(status==='voltooid'){completed=true;break;}const name=n(tr.querySelector('.as-person-reference-name')?.textContent||td[1]?.textContent||''),uid=String(tr.dataset.id||''),date=status==='ingeleverd'?parseDate(td[4]?.textContent||''):0;const lk=[...tr.querySelectorAll('a[href]')].filter(a=>!a.closest('.as-person-reference')&&isItslUrl(a.href)),href=(lk.find(a=>/assess|answer|submission|read\.aspx|view/i.test(a.href))||lk[0])?.href||'';if(uid&&status)rows.push({uid,name,status,date,href})}return{rows,completed}};
+      const rowsOf=d=>{const rows=[];let completed=false,count=0;for(const tr of d.querySelectorAll('tr[data-id]')){count++;const td=tr.querySelectorAll('td'),status=n(tr.querySelector('.ccl-submission-status')?.textContent).toLowerCase();if(status==='voltooid')continue; /* v56: niet stoppen, statussen staan door elkaar */const name=n(tr.querySelector('.as-person-reference-name')?.textContent||td[1]?.textContent||''),uid=String(tr.dataset.id||''),date=status==='ingeleverd'?parseDate(td[4]?.textContent||''):0,checked=status==='ingeleverd'?parseDate(td[5]?.textContent||''):0;const lk=[...tr.querySelectorAll('a[href]')].filter(a=>!a.closest('.as-person-reference')&&isItslUrl(a.href)),href=(lk.find(a=>/assess|answer|submission|read\.aspx|view/i.test(a.href))||lk[0])?.href||'';if(uid&&status)rows.push({uid,name,status,date,checked,href})}return{rows,completed,count}};
       const formData=d=>{const f=d.querySelector('form'),b=new URLSearchParams();f?.querySelectorAll('input[name],select[name],textarea[name]').forEach(el=>{if(el.disabled||((el.type==='checkbox'||el.type==='radio')&&!el.checked))return;if(el.tagName==='SELECT')[...el.selectedOptions].forEach(o=>b.append(el.name,o.value));else b.append(el.name,el.value||'')});return b};
       const bodyOf=(d,page)=>{const b=formData(d);b.set('__EVENTTARGET','ctl00$Content$ResultsGrid');b.set('__EVENTARGUMENT','');b.set('ctl00$Content$ResultsGrid$HPN',String(page));b.set('ctl00$Content$ResultsGrid$HPS','100');b.set('ctl00$Content$ResultsGrid$HSO','AssessmentStatusItemTitle:desc');b.set('ctl00$Content$ResultsGrid$HCO','Name,ExtraInfoValue,Status,Submitted,Reviewed,Assessment,PlagiarismStatus');return b};
       const filterBody=d=>{const b=formData(d);b.set('ctl00$Content$ResultsGrid$GTB$FilterByDropDownList','2');b.set('__EVENTTARGET','ctl00$Content$ResultsGrid$GTB$FilterByDropDownList');b.set('__EVENTARGUMENT','');return b};
       regStep('overzicht van inleveringen geopend');
-      (async()=>{if(!elementId){regStep('opdrachtnummer niet gevonden op de overzichtspagina',{fail:true});return;}if(!store)return;try{let d=document,url=location.href,page=1,all=new Map();const sel=d.querySelector('#ctl00_Content_ResultsGrid_GTB_FilterByDropDownList');if(sel&&sel.value!=='2'){regStep('filter op alle studenten zetten…');const fr=await fetch(url,{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:filterBody(d).toString()});if(!fr.ok)throw new Error(`filter HTTP ${fr.status}`);url=fr.url;d=new DOMParser().parseFromString(await fr.text(),'text/html')}while(page<=20){regStep(`pagina ${page} met inleveringen lezen…`);const part=rowsOf(d);part.rows.forEach(r=>all.set(r.uid,r));if(part.completed||part.rows.length<100)break;page++;const r=await fetch(url,{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:bodyOf(d,page).toString()});if(!r.ok)throw new Error(`HTTP ${r.status}`);url=r.url;d=new DOMParser().parseFromString(await r.text(),'text/html')}const cache={elementId,url:location.href,updated:Date.now(),rows:[...all.values()]};regStep(`${cache.rows.length} studenten gevonden, opslaan…`);await new Promise((resolve,reject)=>chrome.runtime.sendMessage({nh:'cache-put',cache},r=>{const e=chrome.runtime.lastError;if(e)reject(new Error(e.message));else if(!r?.ok)reject(new Error(r?.error||'cache-put mislukt'));else resolve()}));regStep('opgeslagen',{done:true,elementId});console.info(`[Nakijkhulp] opdracht ${elementId} CENTRAAL OPGESLAGEN: ${cache.rows.filter(r=>r.status==='ingeleverd').length} ingeleverd`)}catch(e){regStep('fout: '+(e?.message||e),{fail:true});console.warn('[Nakijkhulp] lokale opdrachtscan mislukt',e)}})();
+      (async()=>{if(!elementId){regStep('opdrachtnummer niet gevonden op de overzichtspagina',{fail:true});return;}if(!store)return;try{let d=document,url=location.href,page=1,all=new Map();const sel=d.querySelector('#ctl00_Content_ResultsGrid_GTB_FilterByDropDownList');if(sel&&sel.value!=='2'){regStep('filter op ingeleverd zetten…');const fr=await fetch(url,{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:filterBody(d).toString()});if(!fr.ok)throw new Error(`filter HTTP ${fr.status}`);url=fr.url;d=new DOMParser().parseFromString(await fr.text(),'text/html')}while(page<=20){regStep(`pagina ${page} met inleveringen lezen…`);const part=rowsOf(d);part.rows.forEach(r=>all.set(r.uid,r));if(part.count<100)break;page++;const r=await fetch(url,{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:bodyOf(d,page).toString()});if(!r.ok)throw new Error(`HTTP ${r.status}`);url=r.url;d=new DOMParser().parseFromString(await r.text(),'text/html')}const cache={elementId,url:location.href,updated:Date.now(),rows:[...all.values()]};regStep(`${cache.rows.length} studenten gevonden, opslaan…`);await new Promise((resolve,reject)=>chrome.runtime.sendMessage({nh:'cache-put',cache},r=>{const e=chrome.runtime.lastError;if(e)reject(new Error(e.message));else if(!r?.ok)reject(new Error(r?.error||'cache-put mislukt'));else resolve()}));regStep('opgeslagen',{done:true,elementId});console.info(`[Nakijkhulp] opdracht ${elementId} CENTRAAL OPGESLAGEN: ${cache.rows.filter(r=>r.status==='ingeleverd').length} ingeleverd`)}catch(e){regStep('fout: '+(e?.message||e),{fail:true});console.warn('[Nakijkhulp] lokale opdrachtscan mislukt',e)}})();
       return;
     }
 
@@ -619,33 +619,35 @@
   }, ms); }
   async function scanColumns(force=false) {
     const links=columnLinks(); columnTotal=links.size; columnBusy=true;
-    await loadAllRows(60000); // v55: hooguit één keer per minuut opnieuw ophalen
+    await loadAllRows(force?0:60000); // v55: hooguit één keer per minuut opnieuw ophalen (v56: bij een gewijzigde instelling meteen)
     const reply=await new Promise(resolve=>{try{chrome.runtime.sendMessage({nh:'cache-get'},r=>resolve(r||{cache:{}}))}catch(e){resolve({cache:{}})}});
     const cache=reply?.cache||{}; let registered=0, submitted=0; cachedItems=[];
     for (const k of Object.keys(statuses)) if (k.startsWith('cache:')) delete statuses[k];
-    let candidates=0;
+    let candidates=0, newVersions=0, gradedCand=0;
     for(const [taskId,meta] of links){
       const cand=api.loaded?(api.open.get(String(taskId))||[]):null;
-      if(cand){ candidates+=cand.length; if(!cand.length){ registered++; continue; } } // v55: niets zonder beoordeling in deze kolom
+      if(cand){ candidates+=cand.filter(c=>!c.grade).length; gradedCand+=cand.filter(c=>c.grade).length; if(!cand.length){ registered++; continue; } } // v55: niets zonder beoordeling in deze kolom
       const data=cache[taskId]; if(!data) continue; registered++;
       const candPid=cand?new Map(cand.map(c=>[c.pid,c])):null;
       for(const r of data.rows||[]){
         if(r.status!=='ingeleverd') continue;
-        let apiDate=0;
-        if(candPid){ const pid=pidOfName(r.name); if(pid){ if(!candPid.has(pid)) continue; apiDate=candPid.get(pid).date; } } // v55: inmiddels beoordeeld? dan niet tonen
-        submitted++;
+        let apiDate=0, grade='';
+        if(candPid){ const pid=pidOfName(r.name); if(pid){ if(!candPid.has(pid)) continue; apiDate=candPid.get(pid).date; grade=candPid.get(pid).grade||''; } } // v55: inmiddels (voldoende) beoordeeld? dan niet tonen
+        if(grade && r.checked && r.date && r.date<=r.checked) continue; // v57: beoordeeld na de laatste inlevering: geen nieuwe versie
+        if(grade) newVersions++; else submitted++;
         const key=`cache:${taskId}:${r.uid}`;
         // v47: koppel aan de cel in het overzicht als die bekend is (opent de opdracht zoals een klik in het overzicht)
         const nat=studentHref(taskId,r.uid,r.name);
         const href=[nat?.href,parseLink(r.href||'')?r.href:'',data.url,meta.url].find(u=>u&&isItslUrl(u))||''; // v53: rijlink alleen als het een echte inleveringslink is
-        cachedItems.push({key,cacheOnly:true,navKey:nat?.key||'',student:r.name||`Student ${r.uid}`,task:meta.task,i:taskId,p:r.uid,kind:'open',grade:'',gkey:'',href,inner:href,cell:null,link:nat?.link||null});
-        statuses[key]={s:'definitief',t:data.updated||Date.now(),g:'',v:DETECT_V};
+        // v56: al een (onvoldoende) beoordeling en toch 'Ingeleverd' = nieuwe versie na beoordeling
+        cachedItems.push({key,cacheOnly:true,navKey:nat?.key||'',student:r.name||`Student ${r.uid}`,task:meta.task,i:taskId,p:r.uid,kind:grade?'graded':'open',grade,gkey:grade,href,inner:href,cell:null,link:nat?.link||null});
+        statuses[key]={s:grade?'nieuw':'definitief',t:data.updated||Date.now(),g:grade,v:DETECT_V};
         if(apiDate||r.date) waitByKey.set(key,waitInfo(apiDate||r.date));
       }
     }
     const concepts=api.loaded?Math.max(0,candidates-submitted):0;
     const failed=[...regLog].filter(([id,v])=>!v.ok&&!cache[id]&&links.has(id)).length;
-    columnStatus=`${registered}/${links.size} opdrachten bijgewerkt · ${submitted} ingeleverd`+(concepts&&registered===links.size?` · ${concepts} concept`:'')+(failed?` · ${failed} mislukt, zie hieronder`:''); columnBusy=false; paint();
+    columnStatus=`${registered}/${links.size} opdrachten bijgewerkt · ${submitted} ingeleverd`+(newVersions?` · ${newVersions} nieuwe versie`:'')+(concepts&&registered===links.size?` · ${concepts} concept`:'')+(failed?` · ${failed} mislukt, zie hieronder`:''); columnBusy=false; paint();
     if(!regRunning && !document.hidden && [...links.keys()].some(id=>needsRead(cache,id))) setTimeout(autoRegisterMissing,300);
   }
 
@@ -1119,6 +1121,7 @@
         const ej = await getJson(ue);
         const items = Array.isArray(ej?.AssessmentRecordItems) ? ej.AssessmentRecordItems : [];
         const elOfGb = new Map(items.map(i => [String(i.GradeBookItemId), String(i.ElementId)]));
+        const isAssignment = new Map(items.map(i => [String(i.ElementId), !i.LearningToolId || i.LearningToolId === 5006])); // v57: toetsen e.d. hebben geen inleveroverzicht
         const title = new Map((ej?.AssessmentScales || []).flatMap(sc => (sc.Values || []).map(v => [v.AssessmentItemId, n(v.Title)])));
         const persons = [];
         for (let page = 0; page < 20; page++) {
@@ -1142,13 +1145,16 @@
             const gb = String(a.GradeBookItemId), el = elOfGb.get(gb);
             const grade = a.Scale ? title.get(a.Scale) : a.OverwrittenAssessmentItemId ? title.get(a.OverwrittenAssessmentItemId) : '';
             if (grade !== undefined) st.cells.set(gb, grade || '');
-            if (el && a.AnswerSubmitted && !a.Scale && !a.OverwrittenAssessmentItemId) {
+            // v56: nakijken = geen beoordeling, of een beoordeling die niet 100% Voldaan / Voldaan is (nieuwe versie mogelijk)
+            const graded = !!(a.Scale || a.OverwrittenAssessmentItemId);
+            const full = graded && isFull(grade || '');
+            if (el && isAssignment.get(el) !== false && a.AnswerSubmitted && (!graded || (checkGraded && (!full || includeFull)))) {
               if (!open.has(el)) open.set(el, []);
-              open.get(el).push({ pid, date: a.AnswerDateTime ? +new Date(a.AnswerDateTime) || 0 : 0 });
+              open.get(el).push({ pid, date: a.AnswerDateTime ? +new Date(a.AnswerDateTime) || 0 : 0, grade: graded ? (grade || '') : '' });
             }
           }
         }
-        const sig = new Map([...open].map(([el, l]) => [el, l.map(c => c.pid + '@' + c.date).sort().join(',')]));
+        const sig = new Map([...open].map(([el, l]) => [el, 'v57|' + l.map(c => c.pid + '@' + c.date + '@' + c.grade).sort().join(',')]));
         Object.assign(api, { loaded: true, t: Date.now(), open, sig, nameToPid });
       } catch (e) { console.warn('[Nakijkhulp] gegevens van het overzicht ophalen mislukt', e); }
     })().finally(() => { apiBusy = null; });
