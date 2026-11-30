@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 48
+// itslearning Nakijkhulp versie 49
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh48) return;
-  window.__nh48 = 1;
+  if (window.__nh49) return;
+  window.__nh49 = 1;
 
-  const VER = '48';
+  const VER = '49';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -215,7 +215,11 @@
   let regRunning=false, regFrame=null, regTimer=0;
   const regLog = new Map(); // v45: id -> {task, ok, step, why}
   let regCur = null;        // v45: {id, task, ix, total, step, t0, finish}
-  const regTried = new Set(); // v43: opdrachten die deze paginaweergave al een registratiepoging kregen (geen eindeloze lus)
+  const regTried = new Map(); // v49: opdracht -> tijdstip van de laatste poging (geen eindeloze lus, wel periodiek bijwerken)
+  const CACHE_TTL = 15 * 60 * 1000; // v49: inleveroverzicht van een opdracht na 15 minuten opnieuw lezen
+  let dirty = new Set();            // v49: opdrachten die je sinds de vorige keer hebt geopend: als eerste bijwerken
+  const triedRecently = id => Date.now() - (regTried.get(id) || 0) < CACHE_TTL;
+  const needsRead = (cache, id) => !triedRecently(id) && (!cache[id] || dirty.has(id) || Date.now() - (cache[id].updated || 0) > CACHE_TTL);
   const parseNlDate = text => { const m = n(text).match(/^(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{2})$/); if (!m) return 0; const d = new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]); return Number.isNaN(+d)?0:+d; };
   const waitInfo = date => ({ date, days: Math.max(0, Math.floor((Date.now()-date)/DAY)) });
   // v43: 0-6 dagen groen, 7-13 geel, 14+ rood, meer dan 14 dagen met uitroepteken.
@@ -307,14 +311,14 @@
     return inner;
   }
   function pump() { }
-  function checkAll(force) { if (force) scanColumns(true); else scheduleColumns(); }
+  function checkAll(force) { if (force) { regTried.clear(); regLog.clear(); getCentralCache().then(c => { Object.keys(c).forEach(id => dirty.add(id)); scheduleColumns(0); }); } else scheduleColumns(); }
   const stateOf = x => {
     if (!x.key) return 'onbekend';
     if (fresh(x.key) || (statuses[x.key] && !probes.has(x.key) && !queue.includes(x.key))) return statuses[x.key].s;
     return (probes.has(x.key) || queue.includes(x.key)) ? 'bezig' : (statuses[x.key]?.s || 'onbekend');
   };
   // Open inleveringen: alles behalve (verborgen) concepten. Beoordeelde: alleen met nieuwe versie.
-  const visible = x => stateOf(x) === 'definitief';
+  const visible = x => x.kind === 'graded' ? stateOf(x) === 'nieuw' : stateOf(x) === 'definitief'; // v49: nieuwe versies weer tonen
 
   function btn() {
     let b = document.querySelector('#nh-launch');
@@ -479,7 +483,7 @@
   }
   async function getCentralCache(){ return await new Promise(resolve=>{try{chrome.runtime.sendMessage({nh:'cache-get'},r=>resolve(r?.cache||{}))}catch(e){resolve({})}}); }
   const REG_TIMEOUT = 10000; // v46: pagina's zonder gegevens melden zich nooit; niet langer wachten
-  const regStatus = () => { if (!regCur) return; const sec = Math.round((Date.now() - regCur.t0) / 1000); columnStatus = `Registreren ${regCur.ix}/${regCur.total}: “${regCur.task}” · ${regCur.step} (${sec}s)`; };
+  const regStatus = () => { if (!regCur) return; const sec = Math.round((Date.now() - regCur.t0) / 1000); columnStatus = `${regCur.refresh ? 'Bijwerken' : 'Registreren'} ${regCur.ix}/${regCur.total}: “${regCur.task}” · ${regCur.step} (${sec}s)`; };
   function onRegStep(m) {
     if (m?.nh !== 'reg-step' || !regRunning || !regCur) return;
     const step = typeof m.step === 'string' ? m.step : '';
@@ -500,18 +504,20 @@
     const tick=setInterval(()=>{regStatus();paint()},1000);
     try {
       let cache=await getCentralCache();
-      const missing=[...links].filter(([id])=>!cache[id]&&!regTried.has(id));
-      missing.forEach(([id])=>regTried.add(id));
+      // v49: eerst nieuwe opdrachten, dan opdrachten die je net geopend hebt, dan de oudste gegevens
+      const missing=[...links].filter(([id])=>needsRead(cache,id)).sort(([a],[b])=>(!!cache[a]-!!cache[b])||(dirty.has(b)-dirty.has(a))||((cache[a]?.updated||0)-(cache[b]?.updated||0)));
+      missing.forEach(([id])=>regTried.set(id,Date.now()));
       for(let ix=0;ix<missing.length;ix++){
         const [id,meta]=missing[ix];
-        regCur={id,task:meta.task,ix:ix+1,total:missing.length,step:'itslearning-pagina laden…',t0:Date.now(),why:''};
+        if(document.hidden) break; // v49: niet bijwerken in een tabblad dat je niet bekijkt
+        regCur={id,task:meta.task,ix:ix+1,total:missing.length,step:'itslearning-pagina laden…',t0:Date.now(),why:'',refresh:!!cache[id]};
         regStatus(); paint();
         await new Promise(resolve=>{
           let done=false;
           const finish=ok=>{if(done)return;done=true;clearTimeout(regTimer);chrome.runtime.onMessage.removeListener(onMsg);try{if(regFrame){regFrame.src='about:blank';regFrame.remove()}}catch(e){}regFrame=null;
-            regLog.set(id,{task:meta.task,ok:!!ok,step:regCur.step,why:ok?'':(regCur.why||`geen antwoord binnen ${REG_TIMEOUT/1000} s (laatste stap: ${regCur.step})`)});resolve()};
+            dirty.delete(id);saveDirty();if(!ok&&regCur.refresh){regLog.delete(id);resolve();return;}regLog.set(id,{task:meta.task,ok:!!ok,step:regCur.step,why:ok?'':(regCur.why||`geen antwoord binnen ${REG_TIMEOUT/1000} s (laatste stap: ${regCur.step})`)});resolve()};
           regCur.finish=()=>finish(false);
-          const onMsg=m=>{if(m?.nh!=='cache-changed')return;getCentralCache().then(c=>{if(c[id]){cache=c;finish(true)}})};
+          const t0=regCur.t0;const onMsg=m=>{if(m?.nh!=='cache-changed')return;getCentralCache().then(c=>{if(c[id]&&(c[id].updated||0)>=t0-1000){cache=c;finish(true)}})};
           chrome.runtime.onMessage.addListener(onMsg);
           const f=document.createElement('iframe');f.className='nh-probe';regFrame=f;f.title=`Nakijkhulp registratie ${id}`;f.setAttribute('aria-hidden','true');
           f.addEventListener('load',()=>{if(regCur?.id===id&&/laden/.test(regCur.step)){regCur.step='itslearning-pagina geladen, wachten op de opdracht…';regStatus();paint();}},{once:true});
@@ -558,7 +564,7 @@
     }
     const failed=[...regLog].filter(([id,v])=>!v.ok&&!cache[id]&&links.has(id)).length;
     columnStatus=`${registered}/${links.size} opdrachten geregistreerd · ${submitted} ingeleverd`+(failed?` · ${failed} mislukt, zie hieronder`:''); columnBusy=false; paint();
-    if(!regRunning && [...links.keys()].some(id=>!cache[id]&&!regTried.has(id))) setTimeout(autoRegisterMissing,300);
+    if(!regRunning && !document.hidden && [...links.keys()].some(id=>needsRead(cache,id))) setTimeout(autoRegisterMissing,300);
   }
 
   // ---------- Modules: gehaald en geregistreerd ----------
@@ -655,6 +661,7 @@
   const LATE_DAYS = 14; // meer dan 14 dagen in afwachting = te laat (zelfde grens als het uitroepteken)
   const dateOf = x => waitByKey.get(x.key)?.date || Infinity;
   const isLate = x => (waitByKey.get(x.key)?.days ?? -1) > LATE_DAYS;
+  const saveDirty = () => { try { store?.set({ nhDirty: [...dirty].slice(-200) }); } catch (e) { } };
   const saveSort = () => { try { store?.set({ nhSort: sortBy }); } catch (e) { } };
   function grouped(list, m) {
     const g = new Map();
@@ -1064,11 +1071,14 @@
     setTimeout(() => { observeAll(); scan(); if (panelOpen && onGradebook() && !document.querySelector('#nh-panel')) render(); }, 700);
     setTimeout(() => { observeAll(); scan(); scheduleColumns(0); }, 2500);
     setInterval(observeAll, 3000); // nieuwe frames na navigatie binnen itslearning
+    setInterval(() => { if (!document.hidden && onGradebook()) scheduleColumns(); }, 5 * 60 * 1000); // v49: oude gegevens bijwerken
     try { chrome.runtime.onMessage.addListener(onRegStep); } catch(e){}
     try { chrome.runtime.onMessage.addListener(m=>{if(m?.nh==='cache-changed'&&!regRunning){columnDone=0;scheduleColumns()}}); } catch(e){}
     window.addEventListener('focus',()=>scheduleColumns()); document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleColumns()});
   };
-  if (store) store.get(['nhStatus', 'nhHide', 'nhGraded', 'nhFull', 'nhEvery', 'nhMode', 'nhNav', 'nhPanel', 'nhReg', 'nhPos', 'nhDiag', 'nhSort'], r => {
+  if (store) store.get(['nhStatus', 'nhHide', 'nhGraded', 'nhFull', 'nhEvery', 'nhMode', 'nhNav', 'nhPanel', 'nhReg', 'nhPos', 'nhDiag', 'nhSort', 'nhDirty'], r => {
+    if (Array.isArray(r?.nhDirty)) dirty = new Set(r.nhDirty.filter(x => /^\d+$/.test(String(x))).map(String));
+    { const ck = parseLink(location.href)?.key; const el = ck?.split(':')[0]; if (el && /^\d+$/.test(el) && !dirty.has(el)) { dirty.add(el); saveDirty(); } } // v49: deze opdracht is geopend, dus straks bijwerken
     if (r?.nhSort === 'column' || r?.nhSort === 'wait') sortBy = r.nhSort;
     if (typeof r?.nhPanel === 'boolean') panelOpen = r.nhPanel;
     if (typeof r?.nhEvery === 'string' && Object.hasOwn(INTERVALS, r.nhEvery)) gradedEvery = r.nhEvery;
