@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>itslearning Nakijkhulp – handleiding (versie 52)</title>
+<title>itslearning Nakijkhulp – handleiding (versie 54)</title>
 <style>
   :root{
     --paars:#642580; --paars-licht:#f6f0fa; --paars-rand:#e2d6ea;
@@ -82,7 +82,7 @@
 <header class="top">
   <div class="wrap">
     <svg class="logo" width="52" height="52" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#642580"/><g transform="rotate(-6 60 58)"><path d="M34 22h38l16 16v52a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#fff"/><path d="M72 22v12a4 4 0 0 0 4 4h12z" fill="#d9c7e6"/><rect x="38" y="46" width="34" height="6" rx="3" fill="#cdb6dd"/><rect x="38" y="58" width="40" height="6" rx="3" fill="#cdb6dd"/><rect x="38" y="70" width="26" height="6" rx="3" fill="#cdb6dd"/></g><circle cx="88" cy="90" r="27" fill="#2e7d32" stroke="#fff" stroke-width="6"/><path d="M76 90l8.5 8.5L101 81" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>itslearning Nakijkhulp</h1>
-    <p>Handleiding bij versie 52. Een browserextensie die in één paneel laat zien wat er in het beoordelingsoverzicht van itslearning echt nog na te kijken is.</p>
+    <p>Handleiding bij versie 54. Een browserextensie die in één paneel laat zien wat er in het beoordelingsoverzicht van itslearning echt nog na te kijken is.</p>
     <div class="meta">
       <span><b>Auteur:</b> Bas Oort, gemaakt met hulp van AI (Claude, Anthropic)</span>
       <span><b>Vragen of fouten:</b> <a href="https://github.com/sebastius/nakijkhulp/issues">GitHub Issues</a></span>
@@ -154,6 +154,7 @@
   <li>Rechtsboven verschijnt een paars knopje <span class="knop">✓<i>3</i></span>. Het rode getal is het aantal inleveringen dat nog na te kijken is.</li>
   <li>De eerste keer leest de Nakijkhulp van elke opdracht het <b>inleveroverzicht</b>: de lijst in de opdracht zelf met alle studenten en hun status. Dat gebeurt onzichtbaar op de achtergrond, één opdracht tegelijk, en duurt een paar seconden per opdracht. In de statusregel zie je welke opdracht hij leest en in welke stap hij zit.</li>
   <li>Daarna komt alles uit het geheugen en is de lijst direct zichtbaar. Opdrachten waarvan de gegevens ouder zijn dan 15 minuten worden vanzelf op de achtergrond bijgewerkt, zolang het beoordelingsoverzicht openstaat. Opdrachten die je zelf hebt geopend, worden als eerste bijgewerkt als je terugkomt in het overzicht.</li>
+  <li>itslearning laat in het beoordelingsoverzicht eerst 25 studenten zien. De Nakijkhulp vraagt de lijst met álle studenten van het vak in één keer op bij itslearning, zodat ook studenten verderop gevonden worden. Je hoeft daarvoor niet te scrollen.</li>
   <li>Het paneel gaat op het beoordelingsoverzicht vanzelf open. Sluit je het met <b>×</b>, dan blijft het voortaan dicht tot je weer op het knopje klikt.</li>
 </ol>
 
@@ -295,6 +296,7 @@
 <details><summary>Toon overzicht</summary>
 <table>
   <tr><th style="width:80px">Versie</th><th>Wijziging</th></tr>
+  <tr><td>54</td><td>Klikken opent ook bij studenten verderop in het overzicht (na de eerste 25) de goede inlevering. De Nakijkhulp haalt daarvoor de lijst met alle studenten in één keer op bij itslearning, zonder te scrollen.</td></tr>
   <tr><td>52</td><td>Extra manier om de inlevering van een student te vinden. <b>Kopieer alle cellen</b> laat nu ook zien hoe de links zijn opgebouwd en of elke regel een link kan krijgen, zonder namen of echte nummers.</td></tr>
   <tr><td>51</td><td>Klikken op een regel opent weer de inlevering van die student, ook als de cel nog niet in beeld is geweest, in plaats van het inleveroverzicht van de opdracht.</td></tr>
   <tr><td>50</td><td>Het modulelabel (M1, M2 …) staat weer voor elke opdracht, ook bij regels uit het geheugen. Sorteren op <b>abc</b> volgt weer de kolomvolgorde van het beoordelingsoverzicht.</td></tr>
@@ -334,7 +336,7 @@
 </div>
 
 <footer>
-  itslearning Nakijkhulp · versie 52 · Bas Oort, met hulp van AI · Vragen, fouten of ideeën: <a href="https://github.com/sebastius/nakijkhulp/issues">github.com/sebastius/nakijkhulp/issues</a>
+  itslearning Nakijkhulp · versie 54 · Bas Oort, met hulp van AI · Vragen, fouten of ideeën: <a href="https://github.com/sebastius/nakijkhulp/issues">github.com/sebastius/nakijkhulp/issues</a>
 </footer>
 
 </main>

@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 52
+// itslearning Nakijkhulp versie 54
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh52) return;
-  window.__nh52 = 1;
+  if (window.__nh54) return;
+  window.__nh54 = 1;
 
-  const VER = '52';
+  const VER = '54';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -414,6 +414,7 @@
     });
     items = [...known.values()];
     try { scanModules(); } catch (e) { console.warn('[Nakijkhulp] modules lezen mislukt', e); }
+    if (mCourse && mCourse !== rowsLoadedFor && onGradebook()) { rowsLoadedFor = mCourse; setTimeout(loadAllRows, 800); } // v53
     const sig = items.map(x => x.key + '|' + x.gkey).sort().join(',');
     paint();
     if (sig !== lastSig) {
@@ -488,7 +489,7 @@
       if (!elSet) inner.searchParams.set('learningToolElementId', String(el));
       const eqK = keyOf('extraQueryParams');
       let eq = {}; try { eq = JSON.parse(inner.searchParams.get(eqK) || '{}') || {}; } catch (e) { }
-      eq.ViewPersonId = /^\d+$/.test(String(vp)) ? Number(vp) : vp;
+      eq.ViewPersonId = typeof eq.ViewPersonId === 'number' ? Number(vp) : String(vp); // v53: zelfde vorm als het voorbeeld (itslearning gebruikt tekst)
       inner.searchParams.set(eqK, JSON.stringify(eq));
       if (hasT) { u.searchParams.set('TextURL', inner.href); return isItslUrl(u.href) ? u.href : ''; }
       return isItslUrl(inner.href) ? inner.href : '';
@@ -507,6 +508,8 @@
     if (!vp && name) {
       const pidIsVp = all.length && all.every(x => !x.p || x.key.split(':')[1] === String(x.p)); // alleen als personid en ViewPersonId gelijk blijken
       for (const [pid, st] of mStud) if (st.name && nameKey(st.name) === nameKey(name)) { vp = pidVp.get(String(pid)) || (pidIsVp ? pid : ''); if (vp) route = 'naam in rijkop'; break; }
+      // v54: studenten uit de aanvraag van het overzicht; PersonId is daar hetzelfde als ViewPersonId
+      if (!vp) for (const [pid, names] of apiPersons) if (names.some(v => nameKey(v) === nameKey(name))) { vp = pidVp.get(pid) || pid; route = 'naam uit studentenlijst'; break; }
     }
     if (!vp) return null;
     // 3. link opbouwen vanuit een cel uit dezelfde kolom, anders uit een willekeurige cel
@@ -619,7 +622,7 @@
         const key=`cache:${taskId}:${r.uid}`;
         // v47: koppel aan de cel in het overzicht als die bekend is (opent de opdracht zoals een klik in het overzicht)
         const nat=studentHref(taskId,r.uid,r.name);
-        const href=[nat?.href,r.href,data.url,meta.url].find(u=>u&&isItslUrl(u))||'';
+        const href=[nat?.href,parseLink(r.href||'')?r.href:'',data.url,meta.url].find(u=>u&&isItslUrl(u))||''; // v53: rijlink alleen als het een echte inleveringslink is
         cachedItems.push({key,cacheOnly:true,navKey:nat?.key||'',student:r.name||`Student ${r.uid}`,task:meta.task,i:taskId,p:r.uid,kind:'open',grade:'',gkey:'',href,inner:href,cell:null,link:nat?.link||null});
         statuses[key]={s:'definitief',t:data.updated||Date.now(),g:'',v:DETECT_V};
         if(r.date) waitByKey.set(key,waitInfo(r.date));
@@ -1035,10 +1038,14 @@
     p.querySelector('#nh-recheck').onclick = () => checkAll(true); // ook 'onbekend' opnieuw
     const fb = p.querySelector('#nh-fp'); if (fb) fb.onclick = fp;
     const cb = p.querySelector('#nh-cells'); if (cb) cb.onclick = cellsAll;
-    p.querySelectorAll('.go').forEach(b => b.onclick = () => {
+    p.querySelectorAll('.go').forEach(b => b.onclick = async () => {
       const x = itemOf(b.dataset.k) || cachedItems.find(c => c.key === b.dataset.k);
       if (!x) return;
-      if (x.cacheOnly) { const sh = studentHref(x.i, x.p, x.student); if (sh) { x.href = sh.href; x.link = sh.link; x.navKey = sh.key; } } // v51: op het moment van klikken opnieuw zoeken
+      if (x.cacheOnly) { // v51/v53: op het moment van klikken opnieuw zoeken; zo nodig eerst alle studenten laden
+        let sh = studentHref(x.i, x.p, x.student);
+        if (!sh) { b.classList.add('nh-wait-load'); await loadAllRows(); b.classList.remove('nh-wait-load'); sh = studentHref(x.i, x.p, x.student); }
+        if (sh) { x.href = sh.href; x.link = sh.link; x.navKey = sh.key; }
+      }
       if (x.link?.isConnected && isItslUrl(x.link.href)) x.link.click(); else if (isItslUrl(x.href)) window.top.location.href = x.href;
     });
   }
@@ -1046,6 +1053,47 @@
   // Het beoordelingsoverzicht maakt rijen/kolommen pas aan als ze in beeld komen. Scrol er daarom één keer
   // stapsgewijs doorheen (verticaal en horizontaal) en zet daarna de scrollpositie terug.
   let exploring = false;
+  // v54: alle studenten van het vak ophalen via dezelfde aanvraag die het beoordelingsoverzicht zelf gebruikt
+  // (assessmentrecordpersonitems), maar met een grote pageSize. Geen scrollen nodig.
+  // Levert per student het PersonId (= ViewPersonId in de links) en de naam.
+  let loadingRows = null, rowsLoadedFor = '';
+  const apiPersons = new Map(); // PersonId -> [namen in verschillende volgordes]
+  function personsUrl() {
+    const e = performance.getEntriesByType('resource').filter(x => /\/assessmentrecord\/assessmentrecordpersonitems\/v1/i.test(x.name)).pop();
+    let u = null;
+    if (e) u = new URL(e.name);
+    else {
+      const cid = (courseKey().match(/^c(\d+)$/) || [])[1];
+      if (!cid) return null;
+      u = new URL(`/restapi/personal/course/${cid}/assessmentrecord/assessmentrecordpersonitems/v1`, location.origin);
+    }
+    if (!isItslUrl(u.href) || u.origin !== location.origin) return null;
+    u.searchParams.set('pageSize', '500'); u.searchParams.set('pageIndex', '0');
+    return u;
+  }
+  function loadAllRows() {
+    if (loadingRows) return loadingRows;
+    loadingRows = (async () => {
+      const u = personsUrl(); if (!u) return;
+      try {
+        for (let page = 0; page < 20; page++) {
+          u.searchParams.set('pageIndex', String(page));
+          const r = await fetch(u.href, { credentials: 'include', headers: { accept: 'application/json' } });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const j = await r.json();
+          const arr = Array.isArray(j?.EntityArray) ? j.EntityArray : [];
+          for (const x of arr) {
+            const pid = String(x?.PersonId ?? ''); if (!/^\d+$/.test(pid)) continue;
+            const f = n(x.FirstName), l = n(x.LastName), full = n(x.FullName);
+            apiPersons.set(pid, [full, `${f} ${l}`, `${l}, ${f}`].filter(v => n(v.replace(',', ''))));
+          }
+          if (!arr.length || (page + 1) * (j.PageSize || 500) >= (j.Total || 0)) break;
+        }
+      } catch (e) { console.warn('[Nakijkhulp] studenten ophalen mislukt', e); }
+      if (apiPersons.size) { scan(); scheduleColumns(0); }
+    })().finally(() => { loadingRows = null; });
+    return loadingRows;
+  }
   const scroller = (el, axis) => {
     for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
       const cs = e.ownerDocument.defaultView.getComputedStyle(e);
