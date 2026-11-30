@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>itslearning Nakijkhulp – handleiding (versie 54)</title>
+<title>itslearning Nakijkhulp – handleiding (versie 55)</title>
 <style>
   :root{
     --paars:#642580; --paars-licht:#f6f0fa; --paars-rand:#e2d6ea;
@@ -82,7 +82,7 @@
 <header class="top">
   <div class="wrap">
     <svg class="logo" width="52" height="52" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#642580"/><g transform="rotate(-6 60 58)"><path d="M34 22h38l16 16v52a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#fff"/><path d="M72 22v12a4 4 0 0 0 4 4h12z" fill="#d9c7e6"/><rect x="38" y="46" width="34" height="6" rx="3" fill="#cdb6dd"/><rect x="38" y="58" width="40" height="6" rx="3" fill="#cdb6dd"/><rect x="38" y="70" width="26" height="6" rx="3" fill="#cdb6dd"/></g><circle cx="88" cy="90" r="27" fill="#2e7d32" stroke="#fff" stroke-width="6"/><path d="M76 90l8.5 8.5L101 81" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>itslearning Nakijkhulp</h1>
-    <p>Handleiding bij versie 54. Een browserextensie die in één paneel laat zien wat er in het beoordelingsoverzicht van itslearning echt nog na te kijken is.</p>
+    <p>Handleiding bij versie 55. Een browserextensie die in één paneel laat zien wat er in het beoordelingsoverzicht van itslearning echt nog na te kijken is.</p>
     <div class="meta">
       <span><b>Auteur:</b> Bas Oort, gemaakt met hulp van AI (Claude, Anthropic)</span>
       <span><b>Vragen of fouten:</b> <a href="https://github.com/sebastius/nakijkhulp/issues">GitHub Issues</a></span>
@@ -164,7 +164,7 @@
   <li><b>Titelbalk</b> met het tandwiel <b>⚙</b> voor de <a href="#instellingen">instellingen</a> en <b>×</b> om het paneel te sluiten.</li>
   <li><b>Tellers:</b> hoeveel inleveringen er <b>na te kijken</b> zijn en hoeveel daarvan <b>te laat</b> zijn, dat wil zeggen meer dan 14 dagen geleden ingeleverd. Het tweede vakje is rood als er iets te laat is en groen als dat niet zo is.</li>
   <li><b>Per student</b>, <b>Per opdracht</b> en <b>Registreren</b>: hoe je de lijst bekijkt.</li>
-  <li><b>Statusregel</b>, bijvoorbeeld <i>34/34 opdrachten geregistreerd · 10 ingeleverd</i>. Het stipje ervoor is groen als de Nakijkhulp klaar is en knippert oranje als hij bezig is. Rechts staan de twee sorteerknoppen.</li>
+  <li><b>Statusregel</b>, bijvoorbeeld <i>26/26 opdrachten bijgewerkt · 4 ingeleverd · 61 concept</i>. Het stipje ervoor is groen als de Nakijkhulp klaar is en knippert oranje als hij bezig is. Rechts staan de twee sorteerknoppen.</li>
   <li><b>De lijst</b> met wat er na te kijken is.</li>
 </ul>
 <p style="clear:both"><small>Het voorbeeld is gesimuleerd met verzonnen namen.</small></p>
@@ -253,8 +253,9 @@
 
 <h2 id="werking">6. Hoe het werkt</h2>
 <ul>
-  <li><b>Wie heeft wat ingeleverd?</b> Voor elke opdrachtkolom in het beoordelingsoverzicht opent de Nakijkhulp onzichtbaar het inleveroverzicht van die opdracht en leest alle pagina's met studenten. Alleen studenten met de status <i>Ingeleverd</i> komen in de lijst, met de datum van inleveren. Dat heet in het paneel <b>registreren</b>.</li>
-  <li><b>Geheugen:</b> de gelezen gegevens worden per opdracht in de browser bewaard. Ouder dan 15 minuten? Dan worden ze op de achtergrond bijgewerkt zolang het beoordelingsoverzicht open en in beeld is. Open je zelf het inleveroverzicht van een opdracht, dan wordt die opdracht meteen bijgewerkt.</li>
+  <li><b>Overzicht van het vak:</b> de Nakijkhulp vraagt bij itslearning dezelfde gegevens op die het beoordelingsoverzicht zelf gebruikt: alle studenten, alle opdrachten, wie wat heeft ingeleverd, wanneer, en welke beoordeling er staat. Dat zijn twee snelle aanvragen, en daarin staan alle studenten, niet alleen de eerste 25.</li>
+  <li><b>Concept of ingeleverd?</b> In die gegevens telt een <i>concept</i> ook als ingeleverd. Het verschil staat alleen in het <b>inleveroverzicht</b> van de opdracht. De Nakijkhulp leest dat daarom alleen voor opdrachten met inleveringen zonder beoordeling, en alleen als daar sinds de vorige keer iets veranderd is (een nieuwe inlevering, of een die beoordeeld is). Dat heet in het paneel <b>bijwerken</b>.</li>
+  <li><b>Beoordeeld = weg:</b> heb je iets beoordeeld, dan verdwijnt het bij de volgende controle meteen uit de lijst, ook als het inleveroverzicht nog niet opnieuw gelezen is. De gegevens worden hooguit eens per minuut opgehaald, bij terugkeer naar het tabblad en elke vijf minuten.</li>
   <li><b>Nakijkweergave:</b> open je zelf een inlevering, dan kijkt de Nakijkhulp wat itslearning daar toont. <i>Concept:</i> de melding <i>"Dit antwoord is momenteel opgeslagen als concept."</i> <i>Nieuwe versie:</i> er staat al een cijfer, maar itslearning maakt de cijferkeuze <b>verplicht</b>. <i>Onvolledig:</i> de opdracht staat op <i>Onvolledig</i> en er ligt geen nieuw antwoord.</li>
   <li><b>Opdrachten zonder gegevens</b>, zoals kolommen zonder inleveringen of zonder inleveroverzicht, geven binnen 10 seconden op. Je ziet ze onder de statusregel als <i>niet geregistreerd</i>, met de reden en een knop <b>Opnieuw proberen</b>.</li>
 </ul>
@@ -262,7 +263,7 @@
 
 <h2 id="beperkingen">7. Beperkingen en aandachtspunten</h2>
 <ul>
-  <li>De lijst is zo actueel als de laatste keer dat het inleveroverzicht gelezen is, dus hooguit ongeveer een kwartier oud. Heb je net iets beoordeeld en staat het nog in de lijst? Wacht even, of klik op <b>Status opnieuw controleren</b>.</li>
+  <li>De lijst wordt bij terugkeer naar het overzicht en elke vijf minuten bijgewerkt. Staat iets er nog niet (of nog wel)? Klik via het tandwiel op <b>Status opnieuw controleren</b>.</li>
   <li>De herkenning is gebaseerd op hoe itslearning zijn pagina's nu opbouwt. Na een update van itslearning kan de Nakijkhulp (deels) stoppen met werken of verkeerde labels geven.</li>
   <li>De herkenning van nieuwe versies en van <i>Onvolledig</i> is met een klein aantal echte voorbeelden getest.</li>
   <li>Het lezen op de achtergrond gebeurt met jouw account, op dezelfde manier als wanneer je zelf een inleveroverzicht opent.</li>
@@ -286,9 +287,9 @@
 <details open><summary>De statusregel blijft op bijvoorbeeld 31/34 staan</summary>
   <p>Een paar opdrachten konden niet geregistreerd worden. Klik onder de statusregel op <b>… niet geregistreerd</b> om per opdracht de reden te zien. Meestal zijn het kolommen zonder inleveringen of zonder inleveroverzicht; die kun je negeren. Anders: klik <b>Opnieuw proberen</b>.</p></details>
 <details open><summary>Ik heb iets beoordeeld, maar het staat nog in de lijst</summary>
-  <p>De lijst wordt elk kwartier bijgewerkt, en de opdracht die je net geopend hebt als eerste. Ga terug naar het beoordelingsoverzicht en wacht tot het stipje weer groen is, of klik via het tandwiel op <b>Status opnieuw controleren</b>.</p></details>
+  <p>Ga terug naar het beoordelingsoverzicht: bij terugkeer wordt de lijst bijgewerkt. Wacht tot het stipje weer groen is, of klik via het tandwiel op <b>Status opnieuw controleren</b>.</p></details>
 <details open><summary>Een nieuwe inlevering staat er nog niet in</summary>
-  <p>Ook dat komt door het kwartier tussen twee keer bijwerken. Open eventueel zelf het inleveroverzicht van die opdracht; dan wordt hij meteen bijgewerkt.</p></details>
+  <p>Is het een concept? Dan hoort hij er niet in te staan. Anders: klik via het tandwiel op <b>Status opnieuw controleren</b>.</p></details>
 <details open><summary>Een opdracht krijgt een verkeerd label</summary>
   <p>Zet via het tandwiel <b>Diagnosefuncties aan</b> aan. Open die opdracht en kies Diagnose → <b>Kopieer fingerprint</b>. Controleer de uitvoer op namen en andere persoonsgegevens en meld het via <a href="https://github.com/sebastius/nakijkhulp/issues">GitHub Issues</a>, met een korte beschrijving van wat je verwachtte.</p></details>
 
@@ -296,6 +297,7 @@
 <details><summary>Toon overzicht</summary>
 <table>
   <tr><th style="width:80px">Versie</th><th>Wijziging</th></tr>
+  <tr><td>55</td><td>Veel minder werk op de achtergrond: de Nakijkhulp haalt studenten, inleverdata en beoordelingen in één keer op bij itslearning, en leest een inleveroverzicht alleen nog voor opdrachten met inleveringen zonder beoordeling als daar iets veranderd is. Beoordeelde inleveringen verdwijnen meteen. De statusregel telt ook de concepten. Het tabblad <b>Registreren</b> kijkt naar alle studenten.</td></tr>
   <tr><td>54</td><td>Klikken opent ook bij studenten verderop in het overzicht (na de eerste 25) de goede inlevering. De Nakijkhulp haalt daarvoor de lijst met alle studenten in één keer op bij itslearning, zonder te scrollen.</td></tr>
   <tr><td>52</td><td>Extra manier om de inlevering van een student te vinden. <b>Kopieer alle cellen</b> laat nu ook zien hoe de links zijn opgebouwd en of elke regel een link kan krijgen, zonder namen of echte nummers.</td></tr>
   <tr><td>51</td><td>Klikken op een regel opent weer de inlevering van die student, ook als de cel nog niet in beeld is geweest, in plaats van het inleveroverzicht van de opdracht.</td></tr>
@@ -336,7 +338,7 @@
 </div>
 
 <footer>
-  itslearning Nakijkhulp · versie 54 · Bas Oort, met hulp van AI · Vragen, fouten of ideeën: <a href="https://github.com/sebastius/nakijkhulp/issues">github.com/sebastius/nakijkhulp/issues</a>
+  itslearning Nakijkhulp · versie 55 · Bas Oort, met hulp van AI · Vragen, fouten of ideeën: <a href="https://github.com/sebastius/nakijkhulp/issues">github.com/sebastius/nakijkhulp/issues</a>
 </footer>
 
 </main>

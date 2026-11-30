@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 54
+// itslearning Nakijkhulp versie 55
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh54) return;
-  window.__nh54 = 1;
+  if (window.__nh55) return;
+  window.__nh55 = 1;
 
-  const VER = '54';
+  const VER = '55';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -219,7 +219,15 @@
   const CACHE_TTL = 15 * 60 * 1000; // v49: inleveroverzicht van een opdracht na 15 minuten opnieuw lezen
   let dirty = new Set();            // v49: opdrachten die je sinds de vorige keer hebt geopend: als eerste bijwerken
   const triedRecently = id => Date.now() - (regTried.get(id) || 0) < CACHE_TTL;
-  const needsRead = (cache, id) => !triedRecently(id) && (!cache[id] || dirty.has(id) || Date.now() - (cache[id].updated || 0) > CACHE_TTL);
+  const needsRead = (cache, id) => {
+    if (api.loaded) { // v55
+      const sg = api.sig.get(String(id)) || '';
+      if (!sg) return false;                                   // geen inleveringen zonder beoordeling: niets te lezen
+      if (triedSig.get(String(id)) === sg && !dirty.has(String(id))) return false; // deze stand al geprobeerd
+      return !cache[id] || colSig[id] !== sg || dirty.has(String(id));
+    }
+    return !triedRecently(id) && (!cache[id] || dirty.has(id) || Date.now() - (cache[id].updated || 0) > CACHE_TTL);
+  };
   const parseNlDate = text => { const m = n(text).match(/^(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{2})$/); if (!m) return 0; const d = new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]); return Number.isNaN(+d)?0:+d; };
   const waitInfo = date => ({ date, days: Math.max(0, Math.floor((Date.now()-date)/DAY)) });
   // v43: 0-6 dagen groen, 7-13 geel, 14+ rood, meer dan 14 dagen met uitroepteken.
@@ -414,7 +422,7 @@
     });
     items = [...known.values()];
     try { scanModules(); } catch (e) { console.warn('[Nakijkhulp] modules lezen mislukt', e); }
-    if (mCourse && mCourse !== rowsLoadedFor && onGradebook()) { rowsLoadedFor = mCourse; setTimeout(loadAllRows, 800); } // v53
+    if (mCourse && mCourse !== rowsLoadedFor && onGradebook()) { rowsLoadedFor = mCourse; setTimeout(() => loadAllRows().then(() => { paint(); scheduleColumns(0); }), 800); } // v55
     const sig = items.map(x => x.key + '|' + x.gkey).sort().join(',');
     paint();
     if (sig !== lastSig) {
@@ -572,7 +580,7 @@
       let cache=await getCentralCache();
       // v49: eerst nieuwe opdrachten, dan opdrachten die je net geopend hebt, dan de oudste gegevens
       const missing=[...links].filter(([id])=>needsRead(cache,id)).sort(([a],[b])=>(!!cache[a]-!!cache[b])||(dirty.has(b)-dirty.has(a))||((cache[a]?.updated||0)-(cache[b]?.updated||0)));
-      missing.forEach(([id])=>regTried.set(id,Date.now()));
+      missing.forEach(([id])=>{regTried.set(id,Date.now());if(api.loaded)triedSig.set(String(id),api.sig.get(String(id))||'');});
       for(let ix=0;ix<missing.length;ix++){
         const [id,meta]=missing[ix];
         if(document.hidden) break; // v49: niet bijwerken in een tabblad dat je niet bekijkt
@@ -581,7 +589,7 @@
         await new Promise(resolve=>{
           let done=false;
           const finish=ok=>{if(done)return;done=true;clearTimeout(regTimer);chrome.runtime.onMessage.removeListener(onMsg);try{if(regFrame){regFrame.src='about:blank';regFrame.remove()}}catch(e){}regFrame=null;
-            dirty.delete(id);saveDirty();if(!ok&&regCur.refresh){regLog.delete(id);resolve();return;}regLog.set(id,{task:meta.task,ok:!!ok,step:regCur.step,why:ok?'':(regCur.why||`geen antwoord binnen ${REG_TIMEOUT/1000} s (laatste stap: ${regCur.step})`)});resolve()};
+            dirty.delete(id);saveDirty();if(ok&&api.loaded){colSig[id]=api.sig.get(String(id))||'';saveColSig();}if(!ok&&regCur.refresh){regLog.delete(id);resolve();return;}regLog.set(id,{task:meta.task,ok:!!ok,step:regCur.step,why:ok?'':(regCur.why||`geen antwoord binnen ${REG_TIMEOUT/1000} s (laatste stap: ${regCur.step})`)});resolve()};
           regCur.finish=()=>finish(false);
           const t0=regCur.t0;const onMsg=m=>{if(m?.nh!=='cache-changed')return;getCentralCache().then(c=>{if(c[id]&&(c[id].updated||0)>=t0-1000){cache=c;finish(true)}})};
           chrome.runtime.onMessage.addListener(onMsg);
@@ -611,13 +619,20 @@
   }, ms); }
   async function scanColumns(force=false) {
     const links=columnLinks(); columnTotal=links.size; columnBusy=true;
+    await loadAllRows(60000); // v55: hooguit één keer per minuut opnieuw ophalen
     const reply=await new Promise(resolve=>{try{chrome.runtime.sendMessage({nh:'cache-get'},r=>resolve(r||{cache:{}}))}catch(e){resolve({cache:{}})}});
     const cache=reply?.cache||{}; let registered=0, submitted=0; cachedItems=[];
     for (const k of Object.keys(statuses)) if (k.startsWith('cache:')) delete statuses[k];
+    let candidates=0;
     for(const [taskId,meta] of links){
+      const cand=api.loaded?(api.open.get(String(taskId))||[]):null;
+      if(cand){ candidates+=cand.length; if(!cand.length){ registered++; continue; } } // v55: niets zonder beoordeling in deze kolom
       const data=cache[taskId]; if(!data) continue; registered++;
+      const candPid=cand?new Map(cand.map(c=>[c.pid,c])):null;
       for(const r of data.rows||[]){
         if(r.status!=='ingeleverd') continue;
+        let apiDate=0;
+        if(candPid){ const pid=pidOfName(r.name); if(pid){ if(!candPid.has(pid)) continue; apiDate=candPid.get(pid).date; } } // v55: inmiddels beoordeeld? dan niet tonen
         submitted++;
         const key=`cache:${taskId}:${r.uid}`;
         // v47: koppel aan de cel in het overzicht als die bekend is (opent de opdracht zoals een klik in het overzicht)
@@ -625,11 +640,12 @@
         const href=[nat?.href,parseLink(r.href||'')?r.href:'',data.url,meta.url].find(u=>u&&isItslUrl(u))||''; // v53: rijlink alleen als het een echte inleveringslink is
         cachedItems.push({key,cacheOnly:true,navKey:nat?.key||'',student:r.name||`Student ${r.uid}`,task:meta.task,i:taskId,p:r.uid,kind:'open',grade:'',gkey:'',href,inner:href,cell:null,link:nat?.link||null});
         statuses[key]={s:'definitief',t:data.updated||Date.now(),g:'',v:DETECT_V};
-        if(r.date) waitByKey.set(key,waitInfo(r.date));
+        if(apiDate||r.date) waitByKey.set(key,waitInfo(apiDate||r.date));
       }
     }
+    const concepts=api.loaded?Math.max(0,candidates-submitted):0;
     const failed=[...regLog].filter(([id,v])=>!v.ok&&!cache[id]&&links.has(id)).length;
-    columnStatus=`${registered}/${links.size} opdrachten geregistreerd · ${submitted} ingeleverd`+(failed?` · ${failed} mislukt, zie hieronder`:''); columnBusy=false; paint();
+    columnStatus=`${registered}/${links.size} opdrachten bijgewerkt · ${submitted} ingeleverd`+(concepts&&registered===links.size?` · ${concepts} concept`:'')+(failed?` · ${failed} mislukt, zie hieronder`:''); columnBusy=false; paint();
     if(!regRunning && !document.hidden && [...links.keys()].some(id=>needsRead(cache,id))) setTimeout(autoRegisterMissing,300);
   }
 
@@ -1071,29 +1087,74 @@
     u.searchParams.set('pageSize', '500'); u.searchParams.set('pageIndex', '0');
     return u;
   }
-  function loadAllRows() {
-    if (loadingRows) return loadingRows;
-    loadingRows = (async () => {
-      const u = personsUrl(); if (!u) return;
-      try {
-        for (let page = 0; page < 20; page++) {
-          u.searchParams.set('pageIndex', String(page));
-          const r = await fetch(u.href, { credentials: 'include', headers: { accept: 'application/json' } });
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          const j = await r.json();
-          const arr = Array.isArray(j?.EntityArray) ? j.EntityArray : [];
-          for (const x of arr) {
-            const pid = String(x?.PersonId ?? ''); if (!/^\d+$/.test(pid)) continue;
-            const f = n(x.FirstName), l = n(x.LastName), full = n(x.FullName);
-            apiPersons.set(pid, [full, `${f} ${l}`, `${l}, ${f}`].filter(v => n(v.replace(',', ''))));
-          }
-          if (!arr.length || (page + 1) * (j.PageSize || 500) >= (j.Total || 0)) break;
-        }
-      } catch (e) { console.warn('[Nakijkhulp] studenten ophalen mislukt', e); }
-      if (apiPersons.size) { scan(); scheduleColumns(0); }
-    })().finally(() => { loadingRows = null; });
-    return loadingRows;
+  // v55: gegevens uit de twee aanvragen van het beoordelingsoverzicht zelf.
+  // - assessmentrecordelements: per kolom het GradeBookItemId en ElementId (= learningToolElementId)
+  // - assessmentrecordpersonitems: per student en kolom: ingeleverd? wanneer? beoordeling (Scale = AssessmentItemId)
+  // Een concept telt hier ook als 'ingeleverd'. Het onderscheid staat alleen in het inleveroverzicht van de opdracht;
+  // dat wordt daarom alleen gelezen voor kolommen met inleveringen zonder beoordeling, en alleen als daar iets veranderde.
+  const api = { loaded: false, t: 0, open: new Map(), sig: new Map(), nameToPid: new Map() };
+  let colSig = {};      // opdracht -> handtekening van de inleveringen toen het inleveroverzicht laatst gelezen werd
+  const triedSig = new Map();
+  const saveColSig = () => { try { store?.set({ nhColSig: colSig }); } catch (e) { } };
+  function apiUrl(kind) {
+    const rx = kind === 'persons' ? /\/assessmentrecord\/assessmentrecordpersonitems\/v1/i : /\/assessmentrecord\/assessmentrecordelements\/v1/i;
+    const e = performance.getEntriesByType('resource').filter(x => rx.test(x.name)).pop();
+    let u = e ? new URL(e.name) : null;
+    if (!u) {
+      const cid = (courseKey().match(/^c(\d+)$/) || [])[1]; if (!cid) return null;
+      u = new URL(`/restapi/personal/course/${cid}/assessmentrecord/${kind === 'persons' ? 'assessmentrecordpersonitems' : 'assessmentrecordelements'}/v1`, location.origin);
+    }
+    if (u.origin !== location.origin) return null;
+    if (kind === 'persons') { u.searchParams.set('pageSize', '500'); u.searchParams.set('pageIndex', '0'); }
+    return u;
   }
+  const getJson = async u => { const r = await fetch(u.href, { credentials: 'include', headers: { accept: 'application/json' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  let apiBusy = null;
+  function loadAllRows(maxAge = 0) {
+    if (apiBusy) return apiBusy;
+    if (api.loaded && Date.now() - api.t < maxAge) return Promise.resolve();
+    apiBusy = (async () => {
+      const ue = apiUrl('elements'), up = apiUrl('persons'); if (!ue || !up) return;
+      try {
+        const ej = await getJson(ue);
+        const items = Array.isArray(ej?.AssessmentRecordItems) ? ej.AssessmentRecordItems : [];
+        const elOfGb = new Map(items.map(i => [String(i.GradeBookItemId), String(i.ElementId)]));
+        const title = new Map((ej?.AssessmentScales || []).flatMap(sc => (sc.Values || []).map(v => [v.AssessmentItemId, n(v.Title)])));
+        const persons = [];
+        for (let page = 0; page < 20; page++) {
+          up.searchParams.set('pageIndex', String(page));
+          const pj = await getJson(up);
+          const arr = Array.isArray(pj?.EntityArray) ? pj.EntityArray : [];
+          persons.push(...arr);
+          if (!arr.length || (page + 1) * (pj.PageSize || 500) >= (pj.Total || 0)) break;
+        }
+        const open = new Map(), nameToPid = new Map();
+        for (const x of persons) {
+          const pid = String(x?.PersonId ?? ''); if (!/^\d+$/.test(pid)) continue;
+          const f = n(x.FirstName), l = n(x.LastName), full = n(x.FullName);
+          const names = [full, `${f} ${l}`, `${l}, ${f}`].filter(v => n(v.replace(',', '')));
+          apiPersons.set(pid, names);
+          for (const v of names) { const k = nameKey(v); if (!k) continue; nameToPid.set(k, nameToPid.has(k) && nameToPid.get(k) !== pid ? null : pid); }
+          // ook het tabblad Registreren gebruikt deze cijfers, zodat alle studenten meetellen (niet alleen de eerste 25)
+          let st = mStud.get(pid); if (!st) { st = { name: '', cells: new Map() }; mStud.set(pid, st); }
+          if (!st.name) st.name = full || `${f} ${l}`;
+          for (const a of (x.PersonAssessments || [])) {
+            const gb = String(a.GradeBookItemId), el = elOfGb.get(gb);
+            const grade = a.Scale ? title.get(a.Scale) : a.OverwrittenAssessmentItemId ? title.get(a.OverwrittenAssessmentItemId) : '';
+            if (grade !== undefined) st.cells.set(gb, grade || '');
+            if (el && a.AnswerSubmitted && !a.Scale && !a.OverwrittenAssessmentItemId) {
+              if (!open.has(el)) open.set(el, []);
+              open.get(el).push({ pid, date: a.AnswerDateTime ? +new Date(a.AnswerDateTime) || 0 : 0 });
+            }
+          }
+        }
+        const sig = new Map([...open].map(([el, l]) => [el, l.map(c => c.pid + '@' + c.date).sort().join(',')]));
+        Object.assign(api, { loaded: true, t: Date.now(), open, sig, nameToPid });
+      } catch (e) { console.warn('[Nakijkhulp] gegevens van het overzicht ophalen mislukt', e); }
+    })().finally(() => { apiBusy = null; });
+    return apiBusy;
+  }
+  const pidOfName = name => { const k = nameKey(name || ''); return k ? api.nameToPid.get(k) || '' : ''; };
   const scroller = (el, axis) => {
     for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
       const cs = e.ownerDocument.defaultView.getComputedStyle(e);
@@ -1207,7 +1268,8 @@
     try { chrome.runtime.onMessage.addListener(m=>{if(m?.nh==='cache-changed'&&!regRunning){columnDone=0;scheduleColumns()}}); } catch(e){}
     window.addEventListener('focus',()=>scheduleColumns()); document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleColumns()});
   };
-  if (store) store.get(['nhStatus', 'nhHide', 'nhGraded', 'nhFull', 'nhEvery', 'nhMode', 'nhNav', 'nhPanel', 'nhReg', 'nhPos', 'nhDiag', 'nhSort', 'nhDirty'], r => {
+  if (store) store.get(['nhStatus', 'nhHide', 'nhGraded', 'nhFull', 'nhEvery', 'nhMode', 'nhNav', 'nhPanel', 'nhReg', 'nhPos', 'nhDiag', 'nhSort', 'nhDirty', 'nhColSig'], r => {
+    if (isObj(r?.nhColSig)) colSig = Object.fromEntries(Object.entries(r.nhColSig).filter(([k, v]) => /^\d+$/.test(k) && typeof v === 'string' && v.length < 20000));
     if (Array.isArray(r?.nhDirty)) dirty = new Set(r.nhDirty.filter(x => /^\d+$/.test(String(x))).map(String));
     { const ck = parseLink(location.href)?.key; const el = ck?.split(':')[0]; if (el && /^\d+$/.test(el) && !dirty.has(el)) { dirty.add(el); saveDirty(); } } // v49: deze opdracht is geopend, dus straks bijwerken
     if (r?.nhSort === 'column' || r?.nhSort === 'wait') sortBy = r.nhSort;
