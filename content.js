@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 58
+// itslearning Nakijkhulp versie 59
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh58) return;
-  window.__nh58 = 1;
+  if (window.__nh59) return;
+  window.__nh59 = 1;
 
-  const VER = '58';
+  const VER = '59';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -437,6 +437,7 @@
   // v50: per opdracht (learningToolElementId) ook de module en de kolomvolgorde onthouden,
   // zodat regels uit het geheugen weer een M1/M2-label krijgen en in de goede volgorde staan.
   const elMod = new Map(), elCol = new Map();
+  const unhyphen = t => t.replace(/(\p{L})- (\p{Ll})/gu, '$1$2'); // v59: 'inl- everknop' -> 'inleverknop' (alleen gevolgd door een kleine letter)
   function columnLinks() {
     const out = new Map();
     let order = 0;
@@ -449,7 +450,7 @@
       hs.forEach(h => {
         const a=h.querySelector('a[href]'); if(!a||!isItslUrl(a.href)) return;
         try {
-          const u=new URL(a.href), inner=new URL(u.searchParams.get('TextURL')||u.href,location.origin); const id=inner.searchParams.get('learningToolElementId'); const task=n(a.textContent||a.getAttribute('title')||h.textContent)||'Opdracht';
+          const u=new URL(a.href), inner=new URL(u.searchParams.get('TextURL')||u.href,location.origin); const id=inner.searchParams.get('learningToolElementId'); const task=api.title?.get(String(id))||unhyphen(n(a.textContent||a.getAttribute('title')||h.textContent))||'Opdracht'; // v59: volledige titel, geen afbreking als 'inl- everknop'
           if(!/^\d+$/.test(id||'') || out.has(id)) return;
           out.set(id,{url:a.href,task});
           elCol.set(id, order++);
@@ -618,8 +619,9 @@
     columnsRunning = true; try { await scanColumns(false); } finally { columnsRunning = false; if (columnsAgain) { columnsAgain = false; scheduleColumns(); } }
   }, ms); }
   async function scanColumns(force=false) {
-    const links=columnLinks(); columnTotal=links.size; columnBusy=true;
-    await loadAllRows(force?0:60000); // v55: hooguit één keer per minuut opnieuw ophalen (v56: bij een gewijzigde instelling meteen)
+    columnBusy=true;
+    await loadAllRows(force?0:60000); // v59: eerst de gegevens (met volledige titels), dan de kolommen
+    const links=columnLinks(); columnTotal=links.size; // v55: hooguit één keer per minuut opnieuw ophalen (v56: bij een gewijzigde instelling meteen)
     const reply=await new Promise(resolve=>{try{chrome.runtime.sendMessage({nh:'cache-get'},r=>resolve(r||{cache:{}}))}catch(e){resolve({cache:{}})}});
     const cache=reply?.cache||{}; let registered=0, submitted=0; cachedItems=[];
     for (const k of Object.keys(statuses)) if (k.startsWith('cache:')) delete statuses[k];
@@ -1123,6 +1125,7 @@
         const ej = await getJson(ue);
         const items = Array.isArray(ej?.AssessmentRecordItems) ? ej.AssessmentRecordItems : [];
         const elOfGb = new Map(items.map(i => [String(i.GradeBookItemId), String(i.ElementId)]));
+        api.title = new Map(items.filter(i => n(i.Title)).map(i => [String(i.ElementId), n(i.Title)])); // v59
         const isAssignment = new Map(items.map(i => [String(i.ElementId), !i.LearningToolId || i.LearningToolId === 5006])); // v57: toetsen e.d. hebben geen inleveroverzicht
         const title = new Map((ej?.AssessmentScales || []).flatMap(sc => (sc.Values || []).map(v => [v.AssessmentItemId, n(v.Title)])));
         const persons = [];
