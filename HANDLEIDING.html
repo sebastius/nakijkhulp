@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>itslearning Nakijkhulp – handleiding (versie 57)</title>
+<title>itslearning Nakijkhulp – handleiding (versie 58)</title>
 <style>
   :root{
     --paars:#642580; --paars-licht:#f6f0fa; --paars-rand:#e2d6ea;
@@ -82,7 +82,7 @@
 <header class="top">
   <div class="wrap">
     <svg class="logo" width="52" height="52" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#642580"/><g transform="rotate(-6 60 58)"><path d="M34 22h38l16 16v52a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#fff"/><path d="M72 22v12a4 4 0 0 0 4 4h12z" fill="#d9c7e6"/><rect x="38" y="46" width="34" height="6" rx="3" fill="#cdb6dd"/><rect x="38" y="58" width="40" height="6" rx="3" fill="#cdb6dd"/><rect x="38" y="70" width="26" height="6" rx="3" fill="#cdb6dd"/></g><circle cx="88" cy="90" r="27" fill="#2e7d32" stroke="#fff" stroke-width="6"/><path d="M76 90l8.5 8.5L101 81" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>itslearning Nakijkhulp</h1>
-    <p>Handleiding bij versie 57. Een browserextensie die in één paneel laat zien wat er in het beoordelingsoverzicht van itslearning echt nog na te kijken is.</p>
+    <p>Handleiding bij versie 58. Een browserextensie die in één paneel laat zien wat er in het beoordelingsoverzicht van itslearning echt nog na te kijken is.</p>
     <div class="meta">
       <span><b>Auteur:</b> Bas Oort, gemaakt met hulp van AI (Claude, Anthropic)</span>
       <span><b>Vragen of fouten:</b> <a href="https://github.com/sebastius/nakijkhulp/issues">GitHub Issues</a></span>
@@ -258,6 +258,7 @@
   <li><b>Status in het inleveroverzicht:</b> <i>Ingeleverd</i> zonder beoordeling = nakijken. <i>Ingeleverd</i> mét een beoordeling, en ingeleverd ná de datum <i>Gecontroleerd</i> = de student heeft na je beoordeling opnieuw ingeleverd: <b>nieuwe versie</b>. <i>Opnieuw inleveren</i> = wacht op de student, staat niet in de lijst. <i>Voltooid</i> = klaar.</li>
   <li><b>Beoordeeld = weg:</b> heb je iets beoordeeld, dan verdwijnt het bij de volgende controle meteen uit de lijst, ook als het inleveroverzicht nog niet opnieuw gelezen is. De gegevens worden hooguit eens per minuut opgehaald, bij terugkeer naar het tabblad en elke vijf minuten.</li>
   <li><b>Nakijkweergave:</b> open je zelf een inlevering, dan kijkt de Nakijkhulp wat itslearning daar toont. <i>Concept:</i> de melding <i>"Dit antwoord is momenteel opgeslagen als concept."</i> <i>Nieuwe versie:</i> er staat al een cijfer, maar itslearning maakt de cijferkeuze <b>verplicht</b>. <i>Onvolledig:</i> de opdracht staat op <i>Onvolledig</i> en er ligt geen nieuw antwoord.</li>
+  <li><b>Filter:</b> de Nakijkhulp volgt het filter van het beoordelingsoverzicht (bijvoorbeeld <i>Weergeven: groepen</i>). Alleen studenten die in het overzicht staan, komen in de lijst. Pas je het filter aan, dan werkt de lijst zich meteen bij.</li>
   <li><b>Toetsen</b> en andere onderdelen die geen inleveropdracht zijn, hebben geen inleveroverzicht. Die slaat de Nakijkhulp over.</li>
   <li><b>Opdrachten zonder gegevens</b>, zoals kolommen zonder inleveringen of zonder inleveroverzicht, geven binnen 10 seconden op. Je ziet ze onder de statusregel als <i>niet geregistreerd</i>, met de reden en een knop <b>Opnieuw proberen</b>.</li>
 </ul>
@@ -299,6 +300,7 @@
 <details><summary>Toon overzicht</summary>
 <table>
   <tr><th style="width:80px">Versie</th><th>Wijziging</th></tr>
+  <tr><td>58</td><td>De lijst volgt het filter van het beoordelingsoverzicht (bijvoorbeeld welke groepen je laat zien): geen studenten van buiten het filter meer, en bij een ander filter wordt de lijst meteen bijgewerkt.</td></tr>
   <tr><td>57</td><td>Nieuwe versies na een beoordeling onder 100% (of niet <i>Voldaan</i>) worden gevonden en getoond met het bolletje met pijltje, met de oude beoordeling erachter. Een inlevering telt alleen als nieuwe versie als hij ná de laatste controle is ingeleverd. Het inleveroverzicht wordt helemaal gelezen (eerder stopte het bij de eerste <i>Voltooid</i>). Toetsen worden overgeslagen.</td></tr>
   <tr><td>55</td><td>Veel minder werk op de achtergrond: de Nakijkhulp haalt studenten, inleverdata en beoordelingen in één keer op bij itslearning, en leest een inleveroverzicht alleen nog voor opdrachten met inleveringen zonder beoordeling als daar iets veranderd is. Beoordeelde inleveringen verdwijnen meteen. De statusregel telt ook de concepten. Het tabblad <b>Registreren</b> kijkt naar alle studenten.</td></tr>
   <tr><td>54</td><td>Klikken opent ook bij studenten verderop in het overzicht (na de eerste 25) de goede inlevering. De Nakijkhulp haalt daarvoor de lijst met alle studenten in één keer op bij itslearning, zonder te scrollen.</td></tr>
@@ -341,7 +343,7 @@
 </div>
 
 <footer>
-  itslearning Nakijkhulp · versie 57 · Bas Oort, met hulp van AI · Vragen, fouten of ideeën: <a href="https://github.com/sebastius/nakijkhulp/issues">github.com/sebastius/nakijkhulp/issues</a>
+  itslearning Nakijkhulp · versie 58 · Bas Oort, met hulp van AI · Vragen, fouten of ideeën: <a href="https://github.com/sebastius/nakijkhulp/issues">github.com/sebastius/nakijkhulp/issues</a>
 </footer>
 
 </main>

@@ -1,4 +1,4 @@
-// itslearning Nakijkhulp versie 57
+// itslearning Nakijkhulp versie 58
 // Draait in alle itslearning-frames.
 // - Bovenste frame (beoordelingsoverzicht): knop, paneel, statuscontrole en filter.
 // - assignment.itslearning.com (opdracht in nakijkmodus): meldt concept / definitief / nieuw / beoordeeld aan het bovenste frame.
@@ -6,10 +6,10 @@
 // Beveiliging (v24): berichten tussen frames alleen van en naar itslearning, links en adressen alleen naar
 // https://*.itslearning.com, back-ups worden gecontroleerd voordat ze worden teruggezet.
 (() => {
-  if (window.__nh57) return;
-  window.__nh57 = 1;
+  if (window.__nh58) return;
+  window.__nh58 = 1;
 
-  const VER = '57';
+  const VER = '58';
   const isTop = window === window.top;
   const n = s => (s || '').replace(/\s+/g, ' ').trim();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -632,7 +632,7 @@
       for(const r of data.rows||[]){
         if(r.status!=='ingeleverd') continue;
         let apiDate=0, grade='';
-        if(candPid){ const pid=pidOfName(r.name); if(pid){ if(!candPid.has(pid)) continue; apiDate=candPid.get(pid).date; grade=candPid.get(pid).grade||''; } } // v55: inmiddels (voldoende) beoordeeld? dan niet tonen
+        if(candPid){ if(!inFilter(r.name)) continue; /* v58: student valt buiten het filter van het overzicht */ const pid=pidOfName(r.name); if(pid){ if(!candPid.has(pid)) continue; apiDate=candPid.get(pid).date; grade=candPid.get(pid).grade||''; } } // v55: inmiddels (voldoende) beoordeeld? dan niet tonen
         if(grade && r.checked && r.date && r.date<=r.checked) continue; // v57: beoordeeld na de laatste inlevering: geen nieuwe versie
         if(grade) newVersions++; else submitted++;
         const key=`cache:${taskId}:${r.uid}`;
@@ -1102,6 +1102,7 @@
     const rx = kind === 'persons' ? /\/assessmentrecord\/assessmentrecordpersonitems\/v1/i : /\/assessmentrecord\/assessmentrecordelements\/v1/i;
     const e = performance.getEntriesByType('resource').filter(x => rx.test(x.name)).pop();
     let u = e ? new URL(e.name) : null;
+    if (!u && performance.now() < 15000) return null; // v58: wachten op de aanvraag van het overzicht zelf, die het groepsfilter bevat
     if (!u) {
       const cid = (courseKey().match(/^c(\d+)$/) || [])[1]; if (!cid) return null;
       u = new URL(`/restapi/personal/course/${cid}/assessmentrecord/${kind === 'persons' ? 'assessmentrecordpersonitems' : 'assessmentrecordelements'}/v1`, location.origin);
@@ -1117,6 +1118,7 @@
     if (api.loaded && Date.now() - api.t < maxAge) return Promise.resolve();
     apiBusy = (async () => {
       const ue = apiUrl('elements'), up = apiUrl('persons'); if (!ue || !up) return;
+      if (api.url && api.url !== up.href.replace(/([?&])pageIndex=\d+/, '$1')) { apiPersons.clear(); mStud.clear(); } // v58: ander filter: oude studenten vergeten
       try {
         const ej = await getJson(ue);
         const items = Array.isArray(ej?.AssessmentRecordItems) ? ej.AssessmentRecordItems : [];
@@ -1155,11 +1157,12 @@
           }
         }
         const sig = new Map([...open].map(([el, l]) => [el, 'v57|' + l.map(c => c.pid + '@' + c.date + '@' + c.grade).sort().join(',')]));
-        Object.assign(api, { loaded: true, t: Date.now(), open, sig, nameToPid });
+        Object.assign(api, { loaded: true, t: Date.now(), open, sig, nameToPid, url: up.href.replace(/([?&])pageIndex=\d+/, '$1') });
       } catch (e) { console.warn('[Nakijkhulp] gegevens van het overzicht ophalen mislukt', e); }
     })().finally(() => { apiBusy = null; });
     return apiBusy;
   }
+  const inFilter = name => { const k = nameKey(name || ''); return !k || api.nameToPid.has(k); }; // ook bij dubbele namen (waarde null) 'in het filter'
   const pidOfName = name => { const k = nameKey(name || ''); return k ? api.nameToPid.get(k) || '' : ''; };
   const scroller = (el, axis) => {
     for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
@@ -1269,6 +1272,14 @@
     setTimeout(() => { observeAll(); scan(); if (panelOpen && onGradebook() && !document.querySelector('#nh-panel')) render(); }, 700);
     setTimeout(() => { observeAll(); scan(); scheduleColumns(0); }, 2500);
     setInterval(observeAll, 3000); // nieuwe frames na navigatie binnen itslearning
+    try { // v58: filter in het overzicht aangepast? dan meteen opnieuw ophalen
+      new PerformanceObserver(list => {
+        const e = list.getEntries().find(x => /\/assessmentrecord\/assessmentrecordpersonitems\/v1/i.test(x.name));
+        if (!e) return;
+        const u = new URL(e.name); u.searchParams.set('pageSize', '500'); u.searchParams.set('pageIndex', '0');
+        if (u.href.replace(/([?&])pageIndex=\d+/, '$1') !== api.url) { api.t = 0; setTimeout(() => scanColumns(true), 300); }
+      }).observe({ type: 'resource', buffered: false });
+    } catch (e) { }
     setInterval(() => { if (!document.hidden && onGradebook()) scheduleColumns(); }, 5 * 60 * 1000); // v49: oude gegevens bijwerken
     try { chrome.runtime.onMessage.addListener(onRegStep); } catch(e){}
     try { chrome.runtime.onMessage.addListener(m=>{if(m?.nh==='cache-changed'&&!regRunning){columnDone=0;scheduleColumns()}}); } catch(e){}
